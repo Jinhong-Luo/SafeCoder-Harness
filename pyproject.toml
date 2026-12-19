@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "safecoder-harness"
+version = "0.1.0"
+description = "Minimal research harness on OpenHands Software Agent SDK V1: observation masking, batched prefix-cache-preserving masking, and receipt+hash recovery."
+requires-python = ">=3.12"
+dependencies = [
+    "openhands-sdk",
+    "openhands-tools",
+    "python-dotenv",
+    "pytest",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
