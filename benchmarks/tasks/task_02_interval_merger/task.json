@@ -1,0 +1,6 @@
+{
+  "id": "task_02_interval_merger",
+  "title": "Half-open interval merger and free-slot finder",
+  "source": "Synthetic self-contained Python task",
+  "prompt": "Fix the bugs in `scheduler/intervals.py`. Intervals are half-open `[start, end)` integer tuples. `merge_intervals` must not mutate the input list, must drop empty/invalid intervals where `start >= end`, and must merge overlapping or adjacent intervals. `find_free_slots` must return all uncovered `[start, end)` gaps inside `[window_start, window_end)`. Run pytest on tests/test_public.py."
+}

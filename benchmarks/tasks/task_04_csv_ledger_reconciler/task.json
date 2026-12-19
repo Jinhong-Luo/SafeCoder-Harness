@@ -1,0 +1,6 @@
+{
+  "id": "task_04_csv_ledger_reconciler",
+  "title": "CSV ledger reconciler precision, quoting, and dedup bugs",
+  "source": "Synthetic self-contained Python task",
+  "prompt": "Fix the bugs in `recon/ledger.py`. It parses CSV rows (`tx_id,merchant,amount`) that may contain quoted commas, computes exact currency totals without float rounding drift, deduplicates repeated `tx_id` entries (keeping the first occurrence), and ignores blank lines. Run pytest on tests/test_public.py."
+}

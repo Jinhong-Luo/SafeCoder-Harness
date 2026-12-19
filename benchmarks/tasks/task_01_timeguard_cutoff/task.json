@@ -1,0 +1,6 @@
+{
+  "id": "task_01_timeguard_cutoff",
+  "title": "TimeGuard-RAG cutoff-date filter leak",
+  "source": "Isolated read-only copy of TimeGuard-RAG-Refactor/backend/timeguard/retrieval/scope.py",
+  "prompt": "Fix the temporal cutoff-date filtering bug(s) in `timeguard/retrieval/scope.py` so documents published after `as_of` or missing `published_at` are strictly excluded whenever a cutoff date is present (while documents published on or before `as_of` remain included). Run pytest on tests/test_public.py to verify."
+}

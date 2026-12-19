@@ -1,0 +1,6 @@
+{
+  "id": "task_06_rate_limiter_token_bucket",
+  "title": "Token bucket rate limiter atomicity, cap, and clock bugs",
+  "source": "Synthetic self-contained Python task",
+  "prompt": "Fix the bugs in `ratelimit/bucket.py`. A multi-tenant token bucket must cap tokens at `capacity`, handle non-monotonic backward clock ticks safely (never subtracting tokens), reject invalid `cost <= 0` with `ValueError`, and MUST NOT consume tokens when a request is denied. Run pytest on tests/test_public.py."
+}

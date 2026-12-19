@@ -1,0 +1,6 @@
+{
+  "id": "task_03_lru_ttl_cache",
+  "title": "LRU + TTL cache eviction and recency bugs",
+  "source": "Synthetic self-contained Python task",
+  "prompt": "Fix the bugs in `cachelib/lru_ttl.py`. The cache uses an injectable `clock()` returning float seconds. Expired entries (now >= expires_at) must not be returned and must be purged before evicting live LRU entries when inserting at capacity. Updating an existing key must refresh both its TTL and its LRU recency. Run pytest on tests/test_public.py."
+}

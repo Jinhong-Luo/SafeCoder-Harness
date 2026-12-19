@@ -1,0 +1,6 @@
+{
+  "id": "task_05_dep_graph_scheduler",
+  "title": "DAG wave scheduler cycle, unknown-dep, and ordering bugs",
+  "source": "Synthetic self-contained Python task",
+  "prompt": "Fix the bugs in `dagsched/planner.py`. `plan_waves(deps)` receives `{node: [prereqs]}` and must return deterministic execution waves (each wave sorted alphabetically), raise `ValueError` on unknown prerequisite nodes, and raise `ValueError` on any cycle including disconnected cycles. Run pytest on tests/test_public.py."
+}
