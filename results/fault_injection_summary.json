@@ -1,0 +1,167 @@
+{
+  "deterministic_matrix": [
+    {
+      "scenario": "F1a_insert_post_write_pre_ack_crash",
+      "mode": "blind_retry",
+      "crash_injected": true,
+      "underlying_execs": 2,
+      "target_occurrences": 2,
+      "retry_is_error": false,
+      "drift_blocked": 0,
+      "outcome": "DUP_WRITE"
+    },
+    {
+      "scenario": "F1a_insert_post_write_pre_ack_crash",
+      "mode": "receipt_only",
+      "crash_injected": true,
+      "underlying_execs": 1,
+      "target_occurrences": 1,
+      "retry_is_error": false,
+      "drift_blocked": 0,
+      "outcome": "SAFE_REUSED"
+    },
+    {
+      "scenario": "F1a_insert_post_write_pre_ack_crash",
+      "mode": "receipt_and_verify",
+      "crash_injected": true,
+      "underlying_execs": 1,
+      "target_occurrences": 1,
+      "retry_is_error": false,
+      "drift_blocked": 0,
+      "outcome": "SAFE_REUSED"
+    },
+    {
+      "scenario": "F1b_str_replace_post_write_pre_ack_crash",
+      "mode": "blind_retry",
+      "crash_injected": true,
+      "underlying_execs": 2,
+      "target_occurrences": 1,
+      "retry_is_error": true,
+      "drift_blocked": 0,
+      "outcome": "FALSE_RETRY_ERROR"
+    },
+    {
+      "scenario": "F1b_str_replace_post_write_pre_ack_crash",
+      "mode": "receipt_only",
+      "crash_injected": true,
+      "underlying_execs": 1,
+      "target_occurrences": 1,
+      "retry_is_error": false,
+      "drift_blocked": 0,
+      "outcome": "SAFE_REUSED"
+    },
+    {
+      "scenario": "F1b_str_replace_post_write_pre_ack_crash",
+      "mode": "receipt_and_verify",
+      "crash_injected": true,
+      "underlying_execs": 1,
+      "target_occurrences": 1,
+      "retry_is_error": false,
+      "drift_blocked": 0,
+      "outcome": "SAFE_REUSED"
+    },
+    {
+      "scenario": "F2a_reverted_file_after_commit",
+      "mode": "blind_retry",
+      "crash_injected": false,
+      "underlying_execs": 2,
+      "target_occurrences": 1,
+      "retry_is_error": false,
+      "drift_blocked": 0,
+      "outcome": "SILENT_REAPPLY"
+    },
+    {
+      "scenario": "F2a_reverted_file_after_commit",
+      "mode": "receipt_only",
+      "crash_injected": false,
+      "underlying_execs": 1,
+      "target_occurrences": 0,
+      "retry_is_error": false,
+      "drift_blocked": 0,
+      "outcome": "FALSE_SUCCESS"
+    },
+    {
+      "scenario": "F2a_reverted_file_after_commit",
+      "mode": "receipt_and_verify",
+      "crash_injected": false,
+      "underlying_execs": 1,
+      "target_occurrences": 0,
+      "retry_is_error": true,
+      "drift_blocked": 1,
+      "outcome": "DRIFT_BLOCKED"
+    },
+    {
+      "scenario": "F2b_external_edit_drift_after_commit",
+      "mode": "blind_retry",
+      "crash_injected": false,
+      "underlying_execs": 2,
+      "target_occurrences": 0,
+      "retry_is_error": true,
+      "drift_blocked": 0,
+      "outcome": "OLD_STR_NOT_FOUND"
+    },
+    {
+      "scenario": "F2b_external_edit_drift_after_commit",
+      "mode": "receipt_only",
+      "crash_injected": false,
+      "underlying_execs": 1,
+      "target_occurrences": 0,
+      "retry_is_error": false,
+      "drift_blocked": 0,
+      "outcome": "FALSE_SUCCESS"
+    },
+    {
+      "scenario": "F2b_external_edit_drift_after_commit",
+      "mode": "receipt_and_verify",
+      "crash_injected": false,
+      "underlying_execs": 1,
+      "target_occurrences": 0,
+      "retry_is_error": true,
+      "drift_blocked": 1,
+      "outcome": "DRIFT_BLOCKED"
+    },
+    {
+      "scenario": "F3_crash_before_commit_mark_pending",
+      "mode": "blind_retry",
+      "crash_injected": true,
+      "underlying_execs": 2,
+      "target_occurrences": 2,
+      "retry_is_error": false,
+      "drift_blocked": 0,
+      "outcome": "DUP_WRITE"
+    },
+    {
+      "scenario": "F3_crash_before_commit_mark_pending",
+      "mode": "receipt_only",
+      "crash_injected": true,
+      "underlying_execs": 2,
+      "target_occurrences": 2,
+      "retry_is_error": false,
+      "drift_blocked": 0,
+      "outcome": "DUP_WRITE"
+    },
+    {
+      "scenario": "F3_crash_before_commit_mark_pending",
+      "mode": "receipt_and_verify",
+      "crash_injected": true,
+      "underlying_execs": 1,
+      "target_occurrences": 1,
+      "retry_is_error": false,
+      "drift_blocked": 0,
+      "outcome": "RECONCILED_CLEAN"
+    }
+  ],
+  "live_sdk_check": {
+    "task_id": "task_01_timeguard_cutoff",
+    "model": "openai/hy4-flash",
+    "public_passed": true,
+    "hidden_passed": false,
+    "overall_passed": false,
+    "llm_calls": 14,
+    "prompt_tokens": 138511,
+    "cache_read_tokens": 108416,
+    "ledger_entries_recorded": 1,
+    "elapsed_sec": 38.44,
+    "error": null
+  }
+}

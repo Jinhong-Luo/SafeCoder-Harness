@@ -1,0 +1,6 @@
+[2026-12-19 10:00:01] AUDIT TimeGuard-RAG temporal boundary check started
+[2026-12-19 10:00:02] WARN  Query: "What were 3M's FY2018 sales as of 2019-02-06?"
+[2026-12-19 10:00:02] ERROR Returned doc 3M_2018_10K (published_at=2019-02-07) -> FUTURE LEAK!
+[2026-12-19 10:00:03] ERROR Returned doc 3M_UNVERIFIED (published_at=None) -> UNDATED LEAK!
+[2026-12-19 10:00:04] NOTE  Expected rule: when cutoff is present, exclude docs with empty/None published_at OR published_at > cutoff.
+[2026-12-19 10:00:04] NOTE  Same-day rule: if published_at == cutoff, document MUST be included.

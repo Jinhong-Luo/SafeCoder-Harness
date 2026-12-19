@@ -38,5 +38,5 @@ class HarnessConfig:
     masking: MaskingConfig = field(default_factory=MaskingConfig)
     recovery: RecoveryConfig = field(default_factory=RecoveryConfig)
     max_iterations: int = 18
-    model: str = "openai/hy4"
-    max_output_tokens: int = 2048
+    model: str = "openai/hy4-flash"
+    max_output_tokens: int = 4096

@@ -190,7 +190,7 @@ def main() -> int:
     load_dotenv(ROOT / ".env")
     api_key = os.getenv("LLM_API_KEY")
     base_url = os.getenv("LLM_BASE_URL")
-    model = os.getenv("LLM_MODEL", "openai/hy4")
+    model = os.getenv("LLM_MODEL", "openai/hy4-flash")
     live_check = None
     if api_key and base_url:
         fi_dir = ROOT / "runs" / "fault_injection_live"
@@ -200,6 +200,7 @@ def main() -> int:
             recovery=RecoveryConfig(mode="receipt_and_verify"),
             max_iterations=14,
             model=model,
+            max_output_tokens=4096,
         )
         res = run_task(
             ROOT / "benchmarks" / "tasks" / "task_01_timeguard_cutoff",

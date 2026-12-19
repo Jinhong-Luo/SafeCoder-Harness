@@ -104,7 +104,7 @@ def run_task(
     task_path = Path(task_dir).resolve()
     meta = json.loads((task_path / "task.json").read_text(encoding="utf-8"))
     task_id = meta["id"]
-    pytest_bin = str(Path(sys.executable).resolve().parent / "pytest")
+    pytest_bin = str(Path(sys.executable).parent / "pytest")
 
     t0 = time.perf_counter()
     run_id = uuid.uuid4().hex[:10]
@@ -201,11 +201,13 @@ def run_task(
             workspace=str(workspace),
             max_iteration_per_run=config.max_iterations,
         )
+        editor_hint = "- Use the `safe_file_editor` tool for all file edits.\n" if use_safe_file_editor else ""
         prompt = (
             f"{meta['prompt']}\n\n"
             "Environment notes:\n"
             f"- Run tests directly with `{pytest_bin} -v` (do NOT create a venv or install packages).\n"
-            "- First inspect the repository files and read diagnostics/notes if present.\n"
+            "- First inspect the repository files and read diagnostics.txt if present.\n"
+            f"{editor_hint}"
             "- Only edit files inside the current workspace to fix the bugs cleanly.\n"
             "- When public tests pass, give a concise final summary."
         )

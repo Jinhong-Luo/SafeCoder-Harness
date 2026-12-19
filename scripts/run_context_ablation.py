@@ -154,7 +154,7 @@ def main() -> int:
     load_dotenv(ROOT / ".env")
     api_key = os.getenv("LLM_API_KEY")
     base_url = os.getenv("LLM_BASE_URL")
-    model = args.model or os.getenv("LLM_MODEL", "openai/hy4")
+    model = args.model or os.getenv("LLM_MODEL", "openai/hy4-flash")
     if not api_key or not base_url:
         raise RuntimeError("Missing LLM_API_KEY or LLM_BASE_URL in .env")
 
@@ -203,7 +203,7 @@ def main() -> int:
                 masking=mask_cfg,
                 max_iterations=args.max_iterations,
                 model=model,
-                max_output_tokens=2048,
+                max_output_tokens=4096,
             )
             res = run_task(
                 task_path,
