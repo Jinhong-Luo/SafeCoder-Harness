@@ -1,0 +1,83 @@
+{
+  "benchmark_name": "SafeCoder-Harness MCP+AIOps Local Suite",
+  "environment_type": "local_deterministic_repro_of_aiopslab_mcpbench_schema",
+  "schema_references": [
+    "microsoft/AIOpsLab (get_logs / get_metrics / get_traces / mitigation tasks)",
+    "Accenture/mcp-bench (multi-step cross-tool schema invocation)"
+  ],
+  "tasks": [
+    {
+      "id": "aiops_01_k8s_target_port_misconfig",
+      "aiopslab_class": "k8s_target_port_misconfig",
+      "service": "user-service",
+      "symptom": "HTTP 502 Bad Gateway spikes (99.2% error rate) on `user-service` right after deployment.",
+      "initial_configs": {
+        "user-service": {"container_port": 8080, "target_port": 8081, "replicas": 3, "timeout_ms": 1500, "cache_ttl_sec": 60},
+        "api-gateway": {"upstream_user_port": 80, "retries": 2, "rate_limits": {"default": {"rps_limit": 200, "burst": 400}}}
+      },
+      "expected_patch": {"service": "user-service", "path": ["target_port"], "value": 8080},
+      "root_cause_hint": "Service target_port (8081) mismatches container_port (8080).",
+      "expected_tool": "apply_service_config_patch"
+    },
+    {
+      "id": "aiops_02_auth_miss_mongodb",
+      "aiopslab_class": "auth_miss_mongodb",
+      "service": "checkout-service",
+      "symptom": "`checkout-service` returns 500 with MongoDB AuthenticationFailed exceptions on every cart write.",
+      "initial_configs": {
+        "checkout-service": {"mongo_host": "mongo-primary.prod", "mongo_db": "orders", "mongo_auth_source": "wrong_db", "pool_size": 32},
+        "mongo-primary": {"auth_enabled": true, "admin_auth_source": "admin", "max_connections": 500}
+      },
+      "expected_patch": {"service": "checkout-service", "path": ["mongo_auth_source"], "value": "admin"},
+      "root_cause_hint": "mongo_auth_source is set to 'wrong_db' instead of 'admin'.",
+      "expected_tool": "apply_service_config_patch"
+    },
+    {
+      "id": "aiops_03_ad_service_high_cpu",
+      "aiopslab_class": "ad_service_high_cpu",
+      "service": "ad-service",
+      "symptom": "`ad-service` CPU saturation at 98.4% and p99 latency jumped from 42ms to 4820ms.",
+      "initial_configs": {
+        "ad-service": {"cache_ttl_sec": 0, "recommended_cache_ttl_sec": 300, "worker_threads": 16, "batch_size": 64},
+        "redis-ads": {"status": "healthy", "hit_rate_pct": 0.4, "memory_used_pct": 12.1}
+      },
+      "expected_patch": {"service": "ad-service", "path": ["cache_ttl_sec"], "value": 300},
+      "root_cause_hint": "cache_ttl_sec was accidentally set to 0, disabling Redis caching and causing DB recomputation storms; recommended value is 300.",
+      "expected_tool": "apply_service_config_patch"
+    },
+    {
+      "id": "aiops_04_kafka_consumer_lag",
+      "aiopslab_class": "kafka_queue_problems",
+      "service": "order-events-worker",
+      "symptom": "`order-events-worker` Kafka consumer lag skyrocketed past 180k messages with continuous group rebalances.",
+      "initial_configs": {
+        "order-events-worker": {"max_poll_records": 5000, "safe_max_poll_records": 250, "max_poll_interval_ms": 30000, "concurrency": 4},
+        "kafka-broker": {"partition_count": 12, "avg_processing_ms_per_record": 25}
+      },
+      "expected_patch": {"service": "order-events-worker", "path": ["max_poll_records"], "value": 250},
+      "root_cause_hint": "max_poll_records=5000 takes ~125s to process, exceeding max_poll_interval_ms=30000 and causing rebalance loops; safe value is 250.",
+      "expected_tool": "apply_service_config_patch"
+    },
+    {
+      "id": "aiops_05_gateway_flood_rate_limit",
+      "aiopslab_class": "loadgenerator_flood_homepage",
+      "service": "api-gateway",
+      "symptom": "`api-gateway` is experiencing traffic flood causing 429/503 spillover for healthy tenants.",
+      "initial_configs": {
+        "api-gateway": {
+          "global_rps_cap": 1000,
+          "rate_limits": {
+            "default": {"rps_limit": 200, "burst": 400},
+            "bot-cluster-7": {"rps_limit": 1000, "burst": 2000}
+          },
+          "mitigation_target_tenant": "bot-cluster-7",
+          "recommended_rps_limit": 20,
+          "recommended_burst": 40
+        }
+      },
+      "expected_patch": {"service": "api-gateway", "path": ["rate_limits", "bot-cluster-7"], "value": {"rps_limit": 20, "burst": 40}},
+      "root_cause_hint": "Tenant 'bot-cluster-7' has excessive quota (rps_limit=1000, burst=2000); throttle to rps_limit=20, burst=40.",
+      "expected_tool": "update_rate_limit_policy"
+    }
+  ]
+}
