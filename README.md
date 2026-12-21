@@ -1,5 +1,7 @@
 # SafeCoder-Harness
 
+**[国际电商售后工具](docs/BENCHMARK_MIX_ECOM.md)** · 在途拦截与取消的故障回放、跨仓交接校验和美国站延误退款分流。
+
 Minimal, reproducible Coding Agent research harness built strictly on **OpenHands Software Agent SDK V1** (`openhands-sdk==1.73.1`, tag `v1.73.1`, SHA `4193e0421bc7cc2de24375888e46ff2985fbf751`).
 
 Implements **3 focused, toggleable paper-inspired improvements** with clean controlled experiments and zero over-engineering (no web UI, no FastAPI gateway, no Graphiti, no plugin registry):
