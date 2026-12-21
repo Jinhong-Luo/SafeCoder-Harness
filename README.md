@@ -1,5 +1,7 @@
 # SafeCoder-Harness
 
+[Retail context replay](docs/TAU2_RETAIL_CONTEXT.md) · [Aggregate results](results/tau2_retail_context.json). On 114 fixed τ-Bench retail traces, sliding and batched masking reduced serialized history by 35.10% and 24.23%, respectively. Across 1,312 consecutive turn pairs, the previous prompt prefix changed 142 times with batching and 544 times with sliding. This offline comparison measures history size and prefix stability only.
+
 [Revised e-commerce SOP study](docs/ECOM_SOP_V2.md) · [Run summary](results/ecom_sop_v2_summary.json) · [Independent audit](results/ecom_sop_v2_audit.json). Across nine public cases and three context modes, 19/27 runs met both the CSV decision and the workflow checks. One content case conflicts with the local scoring rules. This small adaptation uses simulated tools and does not establish a general model ranking.
 
 Minimal, reproducible Coding Agent research harness built strictly on **OpenHands Software Agent SDK V1** (`openhands-sdk==1.73.1`, tag `v1.73.1`, SHA `4193e0421bc7cc2de24375888e46ff2985fbf751`).

@@ -1,0 +1,72 @@
+{
+  "input_sha256": "55e2d2e1cd011457167fdd79d45e43c662950ab07a44db6d97f6a6e078f6bae0",
+  "masking": {
+    "batch_k": 3,
+    "char_threshold": 14000,
+    "keep_first": 2,
+    "min_mask_chars": 500,
+    "recent_window": 1
+  },
+  "modes": {
+    "batched_mask": {
+      "char_reduction": 0.2423,
+      "commits": 142,
+      "lcp_chars": 6813438,
+      "masked_appearances": 2277,
+      "masked_views": 553,
+      "paired_views": 1426,
+      "prefix_breaks": 142,
+      "previous_chars": 7689932,
+      "prompt_chars": 8946674,
+      "traces_masked": 95,
+      "transitions": 1312,
+      "unique_masks": 426,
+      "unique_readbacks": 426,
+      "weighted_lcp_ratio": 0.886021
+    },
+    "full_history": {
+      "char_reduction": 0.0,
+      "commits": 0,
+      "lcp_chars": 10000922,
+      "masked_appearances": 0,
+      "masked_views": 0,
+      "paired_views": 1426,
+      "prefix_breaks": 0,
+      "previous_chars": 10000922,
+      "prompt_chars": 11807679,
+      "traces_masked": 0,
+      "transitions": 1312,
+      "unique_masks": 0,
+      "unique_readbacks": 0,
+      "weighted_lcp_ratio": 1.0
+    },
+    "sliding_mask": {
+      "char_reduction": 0.350966,
+      "commits": 546,
+      "lcp_chars": 5547079,
+      "masked_appearances": 3185,
+      "masked_views": 851,
+      "paired_views": 1426,
+      "prefix_breaks": 544,
+      "previous_chars": 6593987,
+      "prompt_chars": 7663584,
+      "traces_masked": 113,
+      "transitions": 1312,
+      "unique_masks": 550,
+      "unique_readbacks": 550,
+      "weighted_lcp_ratio": 0.841233
+    }
+  },
+  "protocol": "tau2-retail-context-replay-v1",
+  "source": {
+    "calls": 994,
+    "initial_greetings": 114,
+    "replies": 994,
+    "tool_errors": 21,
+    "traces_with_unanswered": 0,
+    "unanswered_at_end": 0,
+    "without_calls": 0,
+    "without_views": 0
+  },
+  "traces": 114
+}
