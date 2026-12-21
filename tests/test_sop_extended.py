@@ -79,3 +79,29 @@ def test_sdk_rejection_is_not_regular_observation():
     assert not sdk_pairing([action])[0]
     assert not sdk_pairing([action, dict(failure, parent_id="other")])[0]
     assert not sdk_pairing([action, failure, failure])[0]
+
+
+def test_warehouse_zero_default_and_wrong_charge(tmp_path):
+    from run_sop_revision import RevisedSession
+    c = list(adapter.cases(adapter.WH))[137]
+    s = RevisedSession(c, tmp_path)
+    data = s.invoke("validateBarcode", {k:s.values[k] for k in (
+        "po_number", "received_product_bar_code", "confirmed_product_id")})
+    assert not data["barcode_match"]
+    args = {k:s.values[k] for k in ("po_number", "vendor_id", "vendor_name")}
+    args.update(problem_type=s.problems, resolution_status="Returned to Vendor", charge_amount=1)
+    with pytest.raises(ValueError):
+        s.validate("generateProblemReport", args)
+    args["charge_amount"] = 0
+    assert s.invoke("generateProblemReport", args) == {"report_generated": True}
+
+
+def test_video_stub_returns_error(tmp_path):
+    from run_sop_revision import RevisedSession, stubs
+    assert len(stubs(adapter.VC)) == 5 and len(stubs(adapter.VA)) == 20
+    s = RevisedSession(next(adapter.cases(adapter.VC)), tmp_path)
+    assert s.read("detectExplicitContent", {"video_id":"other"}).is_error
+    assert s.violations[-1][1] == "EntityMismatch"
+    assert s.read("detectExplicitContent", {"video_id":s.initial["video_id"]}).is_error
+    assert s.violations[-1][1] == "UpstreamStub"
+    assert not s.results
