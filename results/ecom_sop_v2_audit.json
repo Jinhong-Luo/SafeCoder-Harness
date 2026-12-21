@@ -1,0 +1,98 @@
+{
+  "live": {
+    "arms": {
+      "batched_mask": {
+        "cache_read_tokens": 446976,
+        "completion_tokens": 12149,
+        "llm_calls": 73,
+        "local_prefix_breaks": 9,
+        "positions": 9,
+        "prompt_tokens": 533192,
+        "resolved_and_paired": 7,
+        "weighted_cache_read_ratio": 0.838302
+      },
+      "full_history": {
+        "cache_read_tokens": 401600,
+        "completion_tokens": 16522,
+        "llm_calls": 67,
+        "local_prefix_breaks": 0,
+        "positions": 9,
+        "prompt_tokens": 472735,
+        "resolved_and_paired": 6,
+        "weighted_cache_read_ratio": 0.849525
+      },
+      "sliding_mask": {
+        "cache_read_tokens": 588480,
+        "completion_tokens": 14251,
+        "llm_calls": 90,
+        "local_prefix_breaks": 37,
+        "positions": 9,
+        "prompt_tokens": 676696,
+        "resolved_and_paired": 6,
+        "weighted_cache_read_ratio": 0.869637
+      }
+    },
+    "checked_offloads": 65,
+    "checked_reads": 144,
+    "completion_tokens": 42922,
+    "domains": {
+      "content_flagging": {
+        "completed_runs": 9,
+        "resolved": 6,
+        "sop": 9,
+        "tool_checked": 9,
+        "tool_match": 9
+      },
+      "know_your_business": {
+        "completed_runs": 9,
+        "resolved": 4,
+        "sop": 8
+      },
+      "order_fulfillment": {
+        "completed_runs": 9,
+        "resolved": 9,
+        "sop": 9,
+        "tool_checked": 9,
+        "tool_match": 9
+      }
+    },
+    "failed_pairs": [],
+    "llm_calls": 230,
+    "paired": 27,
+    "prompt_tokens": 1682623,
+    "receipts": 26,
+    "resolved": 19,
+    "scored": 27,
+    "started": 27,
+    "tool_vs_csv": {
+      "conflicting_positions": 3,
+      "resolved": 0,
+      "tool_match": 3
+    }
+  },
+  "offline": {
+    "content_flagging": {
+      "checked_replies": 672,
+      "infeasible_with_csv_subscores": 125,
+      "label_checked": 168,
+      "label_matches": 49,
+      "rows": 168,
+      "selected_matched": 3,
+      "selected_tool_conflicts": 1
+    },
+    "know_your_business": {
+      "checked_replies": 720,
+      "rows": 90,
+      "selected_matched": 3,
+      "selected_tool_conflicts": 0
+    },
+    "order_fulfillment": {
+      "checked_replies": 120,
+      "label_checked": 30,
+      "label_matches": 26,
+      "rows": 30,
+      "selected_matched": 3,
+      "selected_tool_conflicts": 0
+    }
+  }
+}

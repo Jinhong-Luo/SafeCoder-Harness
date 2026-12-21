@@ -1,0 +1,410 @@
+{
+  "benchmark": "Amazon Science SOP-Bench (know_your_business + content_flagging + order_fulfillment)",
+  "provenance": {
+    "know_your_business": {
+      "dataset": "amazon/sop-bench",
+      "sop_url": "https://huggingface.co/datasets/amazon/sop-bench/resolve/main/data/know_your_business/sop.txt",
+      "sop_sha256": "3c086285f9657657619dc2c07d3305a65abd183d4ff00745296d0e303e71fbaf",
+      "csv_url": "https://huggingface.co/datasets/amazon/sop-bench/resolve/main/data/know_your_business/test_set_with_outputs.csv",
+      "csv_sha256": "149544ac0468a496780967130b482473216e624342b3e43b9b3fe6bf80559e88",
+      "total_rows": 90
+    },
+    "content_flagging": {
+      "dataset": "amazon/sop-bench",
+      "sop_url": "https://huggingface.co/datasets/amazon/sop-bench/resolve/main/data/content_flagging/sop.txt",
+      "sop_sha256": "472bd3613f3bae66362c0f0ab081854e6130297ba8c538b0a82697fa1d4cda75",
+      "csv_url": "https://huggingface.co/datasets/amazon/sop-bench/resolve/main/data/content_flagging/test_set_with_outputs.csv",
+      "csv_sha256": "f87bf1450f35f711d3f551e1fcfe021ddf82bae63fe6af6420ba6ac4d2c6c6dd",
+      "total_rows": 168
+    },
+    "order_fulfillment": {
+      "dataset": "amazon/sop-bench",
+      "sop_url": "https://huggingface.co/datasets/amazon/sop-bench/resolve/main/data/order_fulfillment/sop.txt",
+      "sop_sha256": "8f050a5626f9fdcfa24397f68ff421c31eb7355b0b6d3a0aff0c71211a3a3d19",
+      "csv_url": "https://huggingface.co/datasets/amazon/sop-bench/resolve/main/data/order_fulfillment/test_set_with_outputs.csv",
+      "csv_sha256": "57ddf5fe11c79457b2bc85cc4aee9814ac3d9e3251bebc28b72542a801962462",
+      "total_rows": 30
+    }
+  },
+  "model": "openai/hy4-flash",
+  "total_runs": 27,
+  "arms": [
+    "full_history",
+    "sliding_mask",
+    "batched_mask"
+  ],
+  "config": {
+    "recent_window": 1,
+    "keep_first": 2,
+    "min_mask_chars": 500,
+    "batch_k": 3,
+    "char_threshold": 14000
+  },
+  "per_arm": {
+    "full_history": {
+      "runs": 9,
+      "errors": 0,
+      "policy_violations": 0,
+      "decision_exact": 6,
+      "sop_complete": 9,
+      "resolved": 6,
+      "resolved_str": "6/9",
+      "mean_llm_calls": 7.44,
+      "mean_prompt_tokens": 52526.1,
+      "mean_completion_tokens": 1835.8,
+      "mean_cache_read_tokens": 44622,
+      "mean_cache_read_pct": "84.95%",
+      "mean_local_lcp_pct": 100.0,
+      "total_local_prefix_breaks": 0,
+      "total_commits": 0,
+      "total_offloaded": 0,
+      "total_retrieve_calls": 0,
+      "total_ledger_entries": 9,
+      "all_pairing_ok": true,
+      "mean_elapsed_sec": 17.39
+    },
+    "sliding_mask": {
+      "runs": 9,
+      "errors": 0,
+      "policy_violations": 0,
+      "decision_exact": 6,
+      "sop_complete": 8,
+      "resolved": 6,
+      "resolved_str": "6/9",
+      "mean_llm_calls": 10,
+      "mean_prompt_tokens": 75188.4,
+      "mean_completion_tokens": 1583.4,
+      "mean_cache_read_tokens": 65387,
+      "mean_cache_read_pct": "86.96%",
+      "mean_local_lcp_pct": 98.84,
+      "total_local_prefix_breaks": 37,
+      "total_commits": 37,
+      "total_offloaded": 38,
+      "total_retrieve_calls": 35,
+      "total_ledger_entries": 8,
+      "all_pairing_ok": true,
+      "mean_elapsed_sec": 19.1
+    },
+    "batched_mask": {
+      "runs": 9,
+      "errors": 0,
+      "policy_violations": 0,
+      "decision_exact": 7,
+      "sop_complete": 9,
+      "resolved": 7,
+      "resolved_str": "7/9",
+      "mean_llm_calls": 8.11,
+      "mean_prompt_tokens": 59243.6,
+      "mean_completion_tokens": 1349.9,
+      "mean_cache_read_tokens": 49664,
+      "mean_cache_read_pct": "83.83%",
+      "mean_local_lcp_pct": 98.31,
+      "total_local_prefix_breaks": 9,
+      "total_commits": 9,
+      "total_offloaded": 27,
+      "total_retrieve_calls": 27,
+      "total_ledger_entries": 9,
+      "all_pairing_ok": true,
+      "mean_elapsed_sec": 14.71
+    }
+  },
+  "fault_injection_matrix": [
+    {
+      "tool": "commit_governance_decision",
+      "scenario": "normal_commit",
+      "mode": "blind_retry",
+      "underlying_execs": 1,
+      "retry_error": false,
+      "drift_blocked": 0,
+      "outcome": "COMMITTED_OK"
+    },
+    {
+      "tool": "commit_governance_decision",
+      "scenario": "normal_commit",
+      "mode": "receipt_only",
+      "underlying_execs": 1,
+      "retry_error": false,
+      "drift_blocked": 0,
+      "outcome": "COMMITTED_OK"
+    },
+    {
+      "tool": "commit_governance_decision",
+      "scenario": "normal_commit",
+      "mode": "receipt_and_verify",
+      "underlying_execs": 1,
+      "retry_error": false,
+      "drift_blocked": 0,
+      "outcome": "COMMITTED_OK"
+    },
+    {
+      "tool": "commit_governance_decision",
+      "scenario": "post_write_pre_ack_crash",
+      "mode": "blind_retry",
+      "underlying_execs": 2,
+      "retry_error": false,
+      "drift_blocked": 0,
+      "outcome": "DUP_WRITE"
+    },
+    {
+      "tool": "commit_governance_decision",
+      "scenario": "post_write_pre_ack_crash",
+      "mode": "receipt_only",
+      "underlying_execs": 1,
+      "retry_error": false,
+      "drift_blocked": 0,
+      "outcome": "SAFE_REUSED"
+    },
+    {
+      "tool": "commit_governance_decision",
+      "scenario": "post_write_pre_ack_crash",
+      "mode": "receipt_and_verify",
+      "underlying_execs": 1,
+      "retry_error": false,
+      "drift_blocked": 0,
+      "outcome": "SAFE_REUSED"
+    },
+    {
+      "tool": "commit_governance_decision",
+      "scenario": "pending_crash_before_commit_mark",
+      "mode": "blind_retry",
+      "underlying_execs": 2,
+      "retry_error": false,
+      "drift_blocked": 0,
+      "outcome": "DUP_WRITE"
+    },
+    {
+      "tool": "commit_governance_decision",
+      "scenario": "pending_crash_before_commit_mark",
+      "mode": "receipt_only",
+      "underlying_execs": 2,
+      "retry_error": false,
+      "drift_blocked": 0,
+      "outcome": "DUP_WRITE"
+    },
+    {
+      "tool": "commit_governance_decision",
+      "scenario": "pending_crash_before_commit_mark",
+      "mode": "receipt_and_verify",
+      "underlying_execs": 1,
+      "retry_error": false,
+      "drift_blocked": 0,
+      "outcome": "RECONCILED_CLEAN"
+    },
+    {
+      "tool": "commit_governance_decision",
+      "scenario": "post_commit_external_drift",
+      "mode": "blind_retry",
+      "underlying_execs": 2,
+      "retry_error": false,
+      "drift_blocked": 0,
+      "outcome": "SILENT_REAPPLY"
+    },
+    {
+      "tool": "commit_governance_decision",
+      "scenario": "post_commit_external_drift",
+      "mode": "receipt_only",
+      "underlying_execs": 1,
+      "retry_error": false,
+      "drift_blocked": 0,
+      "outcome": "FALSE_SUCCESS"
+    },
+    {
+      "tool": "commit_governance_decision",
+      "scenario": "post_commit_external_drift",
+      "mode": "receipt_and_verify",
+      "underlying_execs": 1,
+      "retry_error": true,
+      "drift_blocked": 1,
+      "outcome": "DRIFT_BLOCKED"
+    },
+    {
+      "tool": "apply_merchant_enforcement",
+      "scenario": "normal_commit",
+      "mode": "blind_retry",
+      "underlying_execs": 1,
+      "retry_error": false,
+      "drift_blocked": 0,
+      "outcome": "COMMITTED_OK"
+    },
+    {
+      "tool": "apply_merchant_enforcement",
+      "scenario": "normal_commit",
+      "mode": "receipt_only",
+      "underlying_execs": 1,
+      "retry_error": false,
+      "drift_blocked": 0,
+      "outcome": "COMMITTED_OK"
+    },
+    {
+      "tool": "apply_merchant_enforcement",
+      "scenario": "normal_commit",
+      "mode": "receipt_and_verify",
+      "underlying_execs": 1,
+      "retry_error": false,
+      "drift_blocked": 0,
+      "outcome": "COMMITTED_OK"
+    },
+    {
+      "tool": "apply_merchant_enforcement",
+      "scenario": "post_write_pre_ack_crash",
+      "mode": "blind_retry",
+      "underlying_execs": 2,
+      "retry_error": false,
+      "drift_blocked": 0,
+      "outcome": "DUP_WRITE"
+    },
+    {
+      "tool": "apply_merchant_enforcement",
+      "scenario": "post_write_pre_ack_crash",
+      "mode": "receipt_only",
+      "underlying_execs": 1,
+      "retry_error": false,
+      "drift_blocked": 0,
+      "outcome": "SAFE_REUSED"
+    },
+    {
+      "tool": "apply_merchant_enforcement",
+      "scenario": "post_write_pre_ack_crash",
+      "mode": "receipt_and_verify",
+      "underlying_execs": 1,
+      "retry_error": false,
+      "drift_blocked": 0,
+      "outcome": "SAFE_REUSED"
+    },
+    {
+      "tool": "apply_merchant_enforcement",
+      "scenario": "pending_crash_before_commit_mark",
+      "mode": "blind_retry",
+      "underlying_execs": 2,
+      "retry_error": false,
+      "drift_blocked": 0,
+      "outcome": "DUP_WRITE"
+    },
+    {
+      "tool": "apply_merchant_enforcement",
+      "scenario": "pending_crash_before_commit_mark",
+      "mode": "receipt_only",
+      "underlying_execs": 2,
+      "retry_error": false,
+      "drift_blocked": 0,
+      "outcome": "DUP_WRITE"
+    },
+    {
+      "tool": "apply_merchant_enforcement",
+      "scenario": "pending_crash_before_commit_mark",
+      "mode": "receipt_and_verify",
+      "underlying_execs": 1,
+      "retry_error": false,
+      "drift_blocked": 0,
+      "outcome": "RECONCILED_CLEAN"
+    },
+    {
+      "tool": "apply_merchant_enforcement",
+      "scenario": "post_commit_external_drift",
+      "mode": "blind_retry",
+      "underlying_execs": 2,
+      "retry_error": false,
+      "drift_blocked": 0,
+      "outcome": "SILENT_REAPPLY"
+    },
+    {
+      "tool": "apply_merchant_enforcement",
+      "scenario": "post_commit_external_drift",
+      "mode": "receipt_only",
+      "underlying_execs": 1,
+      "retry_error": false,
+      "drift_blocked": 0,
+      "outcome": "FALSE_SUCCESS"
+    },
+    {
+      "tool": "apply_merchant_enforcement",
+      "scenario": "post_commit_external_drift",
+      "mode": "receipt_and_verify",
+      "underlying_execs": 1,
+      "retry_error": true,
+      "drift_blocked": 1,
+      "outcome": "DRIFT_BLOCKED"
+    }
+  ],
+  "manifest": {
+    "protocol": "sop-v2",
+    "model": "openai/hy4-flash",
+    "max_iterations": 16,
+    "masking": {
+      "recent_window": 1,
+      "keep_first": 2,
+      "min_mask_chars": 500,
+      "batch_k": 3,
+      "char_threshold": 14000,
+      "summary_max_size": 12,
+      "enable_retrieve_tool": true
+    },
+    "arms": [
+      "full_history",
+      "sliding_mask",
+      "batched_mask"
+    ],
+    "inputs": "b3bd9508c89898caa0fe0c3c328cd4644c21f55fb20d426fd7ed1a6e74f7d680",
+    "code": {
+      "run_ecom_sop_governance.py": "dd8805e86d020d5f1c31d122a699ff24e1118b344736030a3594927d6da51c71",
+      "ecom_sop.py": "af9cc8f979e849c002a671e039629f8cf148a2c18fe00800d59fcb04e954b2d7",
+      "ecom_sop_cases.py": "e4887ada6628701b294177049642807738637016416cf9bea392afb7a9ded1c9"
+    }
+  },
+  "planned": 27,
+  "started": 27,
+  "coverage": {
+    "extra": {
+      "full_history": {
+        "planned": 3,
+        "started": 3,
+        "missing_or_error": 0,
+        "exact": 1,
+        "sop": 3,
+        "resolved": 1
+      },
+      "sliding_mask": {
+        "planned": 3,
+        "started": 3,
+        "missing_or_error": 0,
+        "exact": 1,
+        "sop": 3,
+        "resolved": 1
+      },
+      "batched_mask": {
+        "planned": 3,
+        "started": 3,
+        "missing_or_error": 0,
+        "exact": 1,
+        "sop": 3,
+        "resolved": 1
+      }
+    },
+    "original": {
+      "full_history": {
+        "planned": 6,
+        "started": 6,
+        "missing_or_error": 0,
+        "exact": 5,
+        "sop": 6,
+        "resolved": 5
+      },
+      "sliding_mask": {
+        "planned": 6,
+        "started": 6,
+        "missing_or_error": 0,
+        "exact": 5,
+        "sop": 5,
+        "resolved": 5
+      },
+      "batched_mask": {
+        "planned": 6,
+        "started": 6,
+        "missing_or_error": 0,
+        "exact": 6,
+        "sop": 6,
+        "resolved": 6
+      }
+    }
+  }
+}

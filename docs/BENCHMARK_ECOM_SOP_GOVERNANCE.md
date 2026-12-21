@@ -1,3 +1,5 @@
+本分支的有效评测与复现步骤请看[修订版报告](ECOM_SOP_V2.md)。
+
 > **历史污染批次，禁止引用成绩。** 提示中的案例编号含目标决策，KYB 回包提供标准建议，履约回包含 expected_output，旧评分仅核对工具集合。以下内容保留作错误诊断。旧命令与旧源码对应 e832eaa。
 
 # Benchmark Extension 3: Cross-Border E-Commerce SOP Governance (`feat/bench-ecom-sop-governance`)
