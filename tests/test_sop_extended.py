@@ -69,3 +69,13 @@ def test_unstable_fields_and_label_filtered():
                            {"barcode_match":False, "resolution_status":"leak"}) == {"barcode_match":False}
     assert adapter.project(adapter.CS, "validateAccount",
                            {"reason":"ok","final_resolution_status":"leak"}) == {"reason":"ok"}
+
+
+def test_sdk_rejection_is_not_regular_observation():
+    from audit_sop_full import sdk_pairing
+    action = dict(kind="ActionEvent", id="a", tool_name="query", tool_call_id="k")
+    failure = dict(kind="AgentErrorEvent", parent_id="a", tool_name="query", tool_call_id="k")
+    assert sdk_pairing([action, failure]) == (True, 1)
+    assert not sdk_pairing([action])[0]
+    assert not sdk_pairing([action, dict(failure, parent_id="other")])[0]
+    assert not sdk_pairing([action, failure, failure])[0]

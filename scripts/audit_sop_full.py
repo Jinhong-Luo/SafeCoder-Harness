@@ -27,6 +27,30 @@ def digest(value):
                                      separators=(",", ":")).encode()).hexdigest()
 
 
+def sdk_pairing(events):
+    """SDK 校验失败也必须有同名、同 ID、同父动作的错误回包。保留原普通回包判定。"""
+    seen, pending, errors = set(), {}, 0
+    for event in events:
+        kind = event["kind"]
+        if kind not in ("ActionEvent", "ObservationEvent", "AgentErrorEvent"):
+            continue
+        cid = event.get("tool_call_id")
+        if not cid:
+            return False, errors
+        if kind == "ActionEvent":
+            if cid in seen:
+                return False, errors
+            seen.add(cid)
+            pending[cid] = (event["id"], event["tool_name"])
+        else:
+            failed = kind == "AgentErrorEvent"
+            errors += failed
+            parent = event.get("parent_id" if failed else "action_id")
+            if pending.pop(cid, None) != (parent, event["tool_name"]):
+                return False, errors
+    return not pending, errors
+
+
 def validate_trace(events, calls, archive):
     raw = [e for e in events if e["kind"] in ("ActionEvent", "ObservationEvent")]
     check(len(raw) == len(calls), "事件数量")
@@ -72,7 +96,7 @@ def audit_one(folder, case, signatures, parser):
     submits = [a["record"] for a in log if a["op"] == "commit_decision"]
     check(len(submits) <= 1 and state["decisions"] == ({cid: submits[0]} if submits else {}), "提交状态")
     retrieve_ok = 0
-    if paired:
+    if paired or sdk_pairing(events)[0]:
         for call, obs in replies.items():
             a = actions[call]
             name, args = a["name"], a["args"]
@@ -143,11 +167,13 @@ def measurements(folder, case, signatures, r, calls, usage, prefix, archive, fin
     check(all(t["prev_prompt_chars"] == prev["prompt_chars"] for t, prev in zip(turns[1:], turns)),
           "前缀相邻视图")
     tools = [a for a in calls if a["kind"] == "action"]
-    return dict(domain=domain, index=case["index"], success=int(success), completed=int(finished),
+    bound, rejected = sdk_pairing(read(folder/'events.json'))
+    return dict(sdk_paired=int(bound), validation_errors=rejected, strict_sop=int(valid and paired and bound),
+                domain=domain, index=case["index"], success=int(success), completed=int(finished),
                 sop=int(valid), exact=int(exact), joint=int(joint), paired=int(paired),
                 tool_checked=int(checked), consistent=int(consistent),
                 conflict=int(conflict),
-                errors=sum(c.get("error", False) for c in calls), tools=len(tools),
+                errors=rejected+sum(c.get("error", False) for c in calls), tools=len(tools),
                 duplicate=int(sum(a["name"] == "commit_governance_decision" for a in tools) > 1),
                 exhausted=int("MaxIterationsReached" in r["codes"]),
                 api_error=int(bool(r["exception"] or [c for c in r["codes"] if c != "MaxIterationsReached"])),
@@ -174,7 +200,7 @@ def summarize(rows):
               for k in rows[0] if k not in ("domain", "index", "seconds", "peak")}
     latency = sorted(r["seconds"] for r in rows if r["completed"])
     rates = {k: ratio(counts[k], n) for k in
-             ("success", "completed", "sop", "exact", "joint", "duplicate", "exhausted")}
+             ("success", "completed", "sop", "strict_sop", "exact", "joint", "duplicate", "exhausted")}
     for k, num, den in [("conditional", "success", "completed"), ("evidence", "consistent", "tool_checked"),
                         ("tool_error", "errors", "tools"), ("cache_read", "cache", "prompt"),
                         ("prefix_break", "breaks", "adjacent"), ("weighted_lcp", "lcp", "previous"),
