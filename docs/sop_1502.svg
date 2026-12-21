@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 472">
+<rect width="960" height="472" fill="#f5f7fa"/>
+<g font-family="Arial,Microsoft YaHei,sans-serif" fill="#12243b">
+<text x="32" y="42" font-size="22" font-weight="bold">SOP-Bench · 1502 题配对对照</text>
+<text x="32" y="88" font-size="17" font-weight="bold">联合通过率</text>
+<text x="32" y="125" font-size="14">完整历史</text>
+<rect x="110" y="110" width="250" height="18" fill="#e2e8ef"/>
+<rect x="110" y="110" width="124.00" height="18" fill="#536782"/>
+<text x="375" y="125" font-size="14">49.60%</text>
+<text x="32" y="161" font-size="14">逐次遮蔽</text>
+<rect x="110" y="146" width="250" height="18" fill="#e2e8ef"/>
+<rect x="110" y="146" width="120.51" height="18" fill="#c56b20"/>
+<text x="375" y="161" font-size="14">48.20%</text>
+<text x="32" y="197" font-size="14">分批遮蔽</text>
+<rect x="110" y="182" width="250" height="18" fill="#e2e8ef"/>
+<rect x="110" y="182" width="123.67" height="18" fill="#007869"/>
+<text x="375" y="197" font-size="14">49.47%</text>
+<text x="492" y="88" font-size="17" font-weight="bold">每题输入与输出 token</text>
+<text x="492" y="125" font-size="14">完整历史</text>
+<rect x="570" y="110" width="250" height="18" fill="#e2e8ef"/>
+<rect x="570" y="110" width="225.41" height="18" fill="#536782"/>
+<text x="835" y="125" font-size="14">44,896</text>
+<text x="492" y="161" font-size="14">逐次遮蔽</text>
+<rect x="570" y="146" width="250" height="18" fill="#e2e8ef"/>
+<rect x="570" y="146" width="250.00" height="18" fill="#c56b20"/>
+<text x="835" y="161" font-size="14">49,794</text>
+<text x="492" y="197" font-size="14">分批遮蔽</text>
+<rect x="570" y="182" width="250" height="18" fill="#e2e8ef"/>
+<rect x="570" y="182" width="229.27" height="18" fill="#007869"/>
+<text x="835" y="197" font-size="14">45,665</text>
+<text x="32" y="278" font-size="17" font-weight="bold">本地前缀中断率</text>
+<text x="32" y="315" font-size="14">完整历史</text>
+<rect x="110" y="300" width="250" height="18" fill="#e2e8ef"/>
+<rect x="110" y="300" width="0.00" height="18" fill="#536782"/>
+<text x="375" y="315" font-size="14">0.00%</text>
+<text x="32" y="351" font-size="14">逐次遮蔽</text>
+<rect x="110" y="336" width="250" height="18" fill="#e2e8ef"/>
+<rect x="110" y="336" width="36.50" height="18" fill="#c56b20"/>
+<text x="375" y="351" font-size="14">14.60%</text>
+<text x="32" y="387" font-size="14">分批遮蔽</text>
+<rect x="110" y="372" width="250" height="18" fill="#e2e8ef"/>
+<rect x="110" y="372" width="7.73" height="18" fill="#007869"/>
+<text x="375" y="387" font-size="14">3.09%</text>
+<text x="492" y="278" font-size="17" font-weight="bold">API 加权缓存读取占比</text>
+<text x="492" y="315" font-size="14">完整历史</text>
+<rect x="570" y="300" width="250" height="18" fill="#e2e8ef"/>
+<rect x="570" y="300" width="234.09" height="18" fill="#536782"/>
+<text x="835" y="315" font-size="14">93.64%</text>
+<text x="492" y="351" font-size="14">逐次遮蔽</text>
+<rect x="570" y="336" width="250" height="18" fill="#e2e8ef"/>
+<rect x="570" y="336" width="234.11" height="18" fill="#c56b20"/>
+<text x="835" y="351" font-size="14">93.65%</text>
+<text x="492" y="387" font-size="14">分批遮蔽</text>
+<rect x="570" y="372" width="250" height="18" fill="#e2e8ef"/>
+<rect x="570" y="372" width="233.06" height="18" fill="#007869"/>
+<text x="835" y="387" font-size="14">93.22%</text>
+<text x="32" y="452" font-size="13">比率轴为 0–100%，token 轴从零起。前缀中断来自本地视图，缓存读取来自 API 回包。</text></g></svg>

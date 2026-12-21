@@ -1,14 +1,13 @@
 """只发布聚合计数、差值和按配置的缺失原因，不导出任何对话或原始业务字段。"""
 import argparse
-import json
+import random
 import math
 import statistics
 from collections import defaultdict, Counter
-from pathlib import Path
 
 from audit_sop_full import read, summarize, paired_stats, check, ratio
-from run_sop_full import ROOT, ARMS, save
-from sop_extended import DOMAINS, config, VA, DG
+from run_sop_full import ROOT, ARMS, SEED, save
+from sop_extended import DOMAINS, config, TR, DG
 from freeze_sop_public import DATA
 
 STAGE = ROOT/"runs/sop3-dec21"
@@ -44,12 +43,46 @@ def group(pairs):
     return dict(arms=result, paired=paired_stats(pairs))
 
 
-def collect(extended):
+def probe_summary(rows, audit, manifest):
+    check(len(rows) == audit["audited"] == 3 and set(rows) == set(manifest["plan"][:3]), "连通位置有变化")
+    indices = {r["index"] for r in rows.values()}
+    check(len(indices) == 1 and {k.split("-")[-1] for k in rows} == set(ARMS), "首题不配对")
+    check(all(r["domain"] == manifest["domain"] and not r["api_error"] and r["sdk_paired"]
+              for r in rows.values()), "连通审计未通过")
+    return {"index": indices.pop(), "arms": audit["arms"]}
+
+
+def cost_contrasts(buckets):
+    """按题保留三组关系，长短组各自重采样。"""
+    out = {}
+    for left, right in ((ARMS[0],ARMS[1]), (ARMS[0],ARMS[2]), (ARMS[1],ARMS[2])):
+        rng = random.Random(SEED)
+        def delta(p):
+            return sum(p[right][k] - p[left][k] for k in ("prompt", "output"))
+        samples, means = {}, {}
+        for label, key in (("short","baseline_calls_le7"), ("long","baseline_calls_gt7")):
+            diff = [delta(p) for p in buckets[key]]
+            if not diff:
+                return {}
+            means[label] = statistics.mean(diff)
+            samples[label] = [sum(rng.choices(diff, k=len(diff)))/len(diff) for _ in range(2000)]
+        means["long_minus_short"] = means["long"] - means["short"]
+        samples["long_minus_short"] = [b-a for a,b in zip(samples["short"], samples["long"])]
+        out[right+" minus "+left] = {k:dict(mean=means[k], bootstrap95=[sorted(v)[49], sorted(v)[1949]])
+                                     for k,v in samples.items()}
+    return out
+
+
+def collect(extended, paused=False):
     folders = [STAGE] + ([ROOT/"runs"/("sop-ext-"+d) for d in DOMAINS] if extended else [])
     private, buckets, domains = {}, defaultdict(list), defaultdict(list)
+    probes = {}
     oracle = {}
     for f in folders:
         audit, manifest, rows = [read(f/(s+".json")) for s in ("audit","manifest","audit_rows")]
+        if paused and manifest.get("domain") in (TR, DG):
+            probes[manifest["domain"]] = probe_summary(rows, audit, manifest)
+            continue
         check(not audit["missing"] and len(rows)==audit["audited"]==audit["planned"]
               and set(rows)==set(manifest["plan"]), "缺失位置，不发布全量报告")
         for name, row in rows.items():
@@ -69,7 +102,7 @@ def collect(extended):
         buckets["baseline_calls_le7" if p[ARMS[0]]["llm"]<=7 else "baseline_calls_gt7"].append(p)
         buckets["sliding_reread" if p[ARMS[1]]["retrieve"] else "sliding_no_reread"].append(p)
         buckets["batched_reread" if p[ARMS[2]]["retrieve"] else "batched_no_reread"].append(p)
-    check(len(private) == (1976 if extended else 288), "任务分母")
+    check(len(private) == (1502 if paused else 1976 if extended else 288), "任务分母")
     missing = []
     for task in read(DATA/"tasks.json"):
         d, i = task["domain"], task["index"]
@@ -78,14 +111,21 @@ def collect(extended):
             reason = task["status"]
         elif d in EXCLUDED:
             reason = "tools_read_reference_columns"
+        elif d in probes:
+            if probes[d]["index"] == canonical:
+                continue
+            reason = "paused"
         elif (d, str(canonical).zfill(4)) not in private:
             reason = "phase_two"
         else:
             continue
         missing.append(dict(domain=d, index=i, reason=reason))
-    check(len(missing)+len(private)==2163, "清单分母")
+    check(len(missing)+len(private)+len(probes)==2163, "清单分母")
     save(STAGE/("missing_public_"+str(len(private))+".json"), missing)
-    return dict(tasks=len(private), positions=3*len(private),
+    if paused:
+        check(set(probes) == {TR, DG}, "首题统计不完整")
+    return dict(probes={k:v["arms"] for k,v in probes.items()}, tasks=len(private), positions=3*len(private),
+                paired_tokens=cost_contrasts(buckets),
                 missing=Counter(x["reason"] for x in missing),
                 domains={k:group(v) for k,v in domains.items()},
                 slices={k:group(v) for k,v in buckets.items() if v})
@@ -150,14 +190,35 @@ def tables(data):
             lines.append(f'| {d} | {DISPLAY[x]} − {DISPLAY[y]} | {p["n"]} | {100*p["success"]["mean"]:+.2f} [{100*lo:.2f}, {100*hi:.2f}] | '
                          f'{p["joint"]["positive"]-p["joint"]["negative"]:+d} | {p["prompt"]["mean"]+p["output"]["mean"]:+.1f} | '
                          f'{p["llm"]["mean"]:+.2f} | {p["breaks"]["mean"]:+.2f} |')
+    if data.get("paired_tokens"):
+        lines.extend(["", "## 长短任务每题 token 差", "",
+                      "按完整历史调用数分组，短组至多 7 次。每组独立按题重采样 2,000 次，括号为 95% 区间。末列衡量两组的策略差值相差多少。", "",
+                      "| 对比 | 短组 | 长组 | 长组差值减短组差值 |", "|---|---:|---:|---:|"])
+        for pair, summary in data["paired_tokens"].items():
+            x, y = pair.split(" minus ")
+            cells = []
+            for metric in summary.values():
+                lo, hi = metric["bootstrap95"]
+                cells.append(f'{metric["mean"]:+,.0f} [{lo:,.0f}, {hi:,.0f}]')
+            lines.append(f'| {DISPLAY[x]} − {DISPLAY[y]} | ' + " | ".join(cells) + " |")
+    if data.get("probes"):
+        lines.extend(["", "## 仅验证连通的配置", "", "每域只执行首题三组，不并入上表。", "",
+                      "| 领域 | 历史 | 正常结束 | 比较器通过 | 严格合规 | 联合通过 | 调用 |",
+                      "|---|---|---:|---:|---:|---:|---:|"])
+        for d, arms in data["probes"].items():
+            for arm, row in arms.items():
+                t = row["totals"]
+                lines.append(f'| {d} | {DISPLAY[arm]} | {t["completed"]} | {t["success"]} | '
+                             f'{t["strict_sop"]} | {t["joint"]} | {t["llm"]} |')
     return "\n".join(lines)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--extended", action="store_true")
+    parser.add_argument("--paused", action="store_true", help="仅合并十个全量配置，保留另两域的连通统计")
     args = parser.parse_args()
-    obj = collect(args.extended)
+    obj = collect(args.extended or args.paused, args.paused)
     stem = "sop_"+str(obj["tasks"])
     save(ROOT/"results"/(stem+".json"),obj)
     (ROOT/"docs"/(stem+".svg")).write_text(chart(obj)+"\n")

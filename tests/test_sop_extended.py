@@ -105,3 +105,31 @@ def test_video_stub_returns_error(tmp_path):
     assert s.read("detectExplicitContent", {"video_id":s.initial["video_id"]}).is_error
     assert s.violations[-1][1] == "UpstreamStub"
     assert not s.results
+
+
+
+def test_probe_requires_one_complete_healthy_triplet():
+    from summarize_sop_public import probe_summary, ARMS
+    rows = {f"{adapter.TR}-0001-{a}": dict(index=1, domain=adapter.TR, sdk_paired=1, api_error=0)
+            for a in ARMS}
+    manifest = dict(domain=adapter.TR, plan=list(rows))
+    audit = dict(audited=3, arms={})
+    assert probe_summary(rows, audit, manifest)["index"] == 1
+    first = rows[manifest["plan"][0]]
+    first["index"] = 2
+    with pytest.raises(ValueError, match="不配对"):
+        probe_summary(rows, audit, manifest)
+    first.update(index=1, api_error=1)
+    with pytest.raises(ValueError, match="审计未通过"):
+        probe_summary(rows, audit, manifest)
+
+
+def test_paired_tokens_short_and_long():
+    from summarize_sop_public import cost_contrasts, ARMS
+    def pair(n):
+        return {a: dict(prompt=100+i*n, output=20-i) for i,a in enumerate(ARMS)}
+    out = cost_contrasts(dict(baseline_calls_le7=[pair(2)], baseline_calls_gt7=[pair(5)]))
+    diff = out["batched_mask minus full_history"]
+    assert diff["short"]["mean"] == 2
+    assert diff["long"]["mean"] == 8
+    assert diff["long_minus_short"]["bootstrap95"] == [6, 6]
