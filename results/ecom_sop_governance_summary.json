@@ -1,4 +1,6 @@
 {
+  "status": "invalid_label_leakage",
+  "use_for_comparison": false,
   "benchmark": "Amazon Science SOP-Bench (know_your_business + content_flagging + order_fulfillment)",
   "provenance": {
     "know_your_business": {

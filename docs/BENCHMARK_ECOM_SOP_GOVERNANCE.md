@@ -1,3 +1,5 @@
+> **历史污染批次，禁止引用成绩。** 提示中的案例编号含目标决策，KYB 回包提供标准建议，履约回包含 expected_output，旧评分仅核对工具集合。以下内容保留作错误诊断。旧命令与旧源码对应 e832eaa。
+
 # Benchmark Extension 3: Cross-Border E-Commerce SOP Governance (`feat/bench-ecom-sop-governance`)
 
 > **Official Public Benchmark**: Grounded directly in Amazon Science **`amazon/sop-bench`** (HuggingFace, `gated=False`) across 3 e-commerce governance & fulfillment SOP domains: **`know_your_business`** (merchant KYB onboarding, 8 skills), **`content_flagging`** (moderation & bot risk, 4 skills), and **`order_fulfillment`** (4 skills). Mounts **ZERO Coding tools** (no `TerminalTool` / `FileEditorTool`).

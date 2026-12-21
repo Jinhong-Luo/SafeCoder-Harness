@@ -41,6 +41,9 @@ from openhands.sdk.tool import (
     register_tool,
 )
 
+from safecoder_harness.adapters.ecom_sop_cases import (
+    KYB, CF, OF, load_cases, project_case, project_result,
+)
 from safecoder_harness.condensers import (
     ObservationMaskingCondenser,
     ObservationOffloadStore,
@@ -113,8 +116,10 @@ class GovernanceDecisionStore:
     """Thread-safe local JSON store for e-commerce SOP investigations and state mutations."""
 
     def __init__(self, case: dict[str, Any], state_path: Path | None = None) -> None:
-        self._lock = threading.Lock()
-        self.case = copy.deepcopy(case)
+        self._lock = threading.RLock()
+        self.case = project_case(case)
+        self.violations: list[str] = []
+        self._results: dict[str, dict] = {}
         self.state_path = state_path
         self.decisions: dict[str, dict[str, Any]] = {}
         self.enforcements: dict[str, dict[str, Any]] = {}
@@ -133,15 +138,92 @@ class GovernanceDecisionStore:
             "enforcements": self.enforcements,
             "called_tools": self.called_tools,
             "audit_log": self.audit_log,
+            "violations": self.violations,
         }
         self.state_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    def record_read(self, tool_name: str, summary: dict[str, Any]) -> None:
+    @property
+    def workflow(self) -> list[str]:
+        return [*SKILL_REGISTRY[self.case["domain"]], "commit_governance_decision"]
+
+    def reject(self, code: str) -> GovernanceObservation:
         with self._lock:
-            self.called_tools.append(tool_name)
-            self.audit_log.append({"op": "read", "tool": tool_name, "summary": summary, "ts": time.time()})
+            self.violations.append(code)
             if self.state_path is not None:
                 self._save()
+        return GovernanceObservation.from_text(f"Rejected: {code}", is_error=True)
+
+    def _expected_args(self, name: str) -> dict:
+        # 只从实测工具结果取前序分数，不能读参考列。
+        values = dict(self.case["row"])
+        for result in self._results.values():
+            values.update(result)
+        aliases = {
+            "captcha_tries": "Captcha_tries", "os_name": "os",
+            "previous_posts": "NumberofPreviousPosts", "flagged_posts": "CountofFlaggedPosts",
+            "latitude": "Latitude", "longitude": "Longitude",
+            "primary_violation_type": "PrimaryViolationType",
+            "primary_violation_confidence": "PrimaryViolation_Confidence",
+            "secondary_violation_type": "SecondaryViolationType",
+            "secondary_violation_confidence": "SecondaryViolation_Confidence",
+        }
+        expected = {}
+        for key, field in _READ_ACTIONS[name].model_fields.items():
+            source = aliases.get(key, key)
+            if source in values:
+                value = values[source]
+                expected[key] = float(value) if field.annotation in (int, float) else value
+        return expected
+
+    def read(self, name: str, args: dict) -> GovernanceObservation:
+        with self._lock:
+            index = len(self.called_tools)
+            if index >= len(self.workflow) - 1 or self.workflow[index] != name:
+                return self.reject("STEP_ORDER")
+            expected = self._expected_args(name)
+            if any(args.get(k) != v or type(args.get(k)) is bool for k, v in expected.items()):
+                return self.reject("ENTITY_OR_EVIDENCE")
+            handler = {KYB: _exec_kyb_tool, CF: _exec_cf_tool, OF: _exec_of_tool}[self.case["domain"]]
+            try:
+                raw = handler(self, name, args)
+                if not raw or "error" in raw:
+                    return self.reject("TOOL_ERROR")
+                result = project_result(name, raw)
+                dossier = self.format_audit_dossier(name, result)
+            except (KeyError, ValueError, TypeError):
+                return self.reject("TOOL_ERROR")
+            self._results[name] = result
+            self.called_tools.append(name)
+            self.audit_log.append({"op": "read", "tool": name, "summary": result, "ts": time.time()})
+            if self.state_path is not None:
+                self._save()
+            return GovernanceObservation.from_text(dossier, is_error=False)
+
+    def submit(self, action: Action, executor: ReliableToolExecutor) -> GovernanceObservation:
+        """每次会话只允许模型提交一次裁决。故障重试由底层回执负责。"""
+        with self._lock:
+            if not isinstance(action, CommitDecisionAction):
+                return self.reject("ENFORCEMENT_NOT_AUTHORIZED")
+            if action.case_id != self.case["case_id"] or action.domain != self.case["domain"]:
+                return self.reject("WRONG_CASE_OR_DOMAIN")
+            if self.decisions:
+                return self.reject("DUPLICATE_COMMIT")
+            if self.called_tools != self.workflow[:-1]:
+                return self.reject("EARLY_COMMIT")
+            if not action.rationale.strip() or not math.isfinite(action.score):
+                return self.reject("INVALID_RATIONALE_OR_SCORE")
+            result = self._results[self.called_tools[-1]]
+            if action.domain == KYB:
+                source = result["risk_score"]
+            elif action.domain == CF:
+                source = result["final_score"]
+            else:
+                source = self._results["calculate_shipping"]["shipping_cost"]
+                if action.decision.strip().lower() != result["decision"]:
+                    return self.reject("DECISION_NOT_FROM_TOOL")
+            if not math.isclose(action.score, source, abs_tol=1e-6):
+                return self.reject("SCORE_NOT_FROM_TOOL")
+            return executor(action)
 
     def hash_decision(self, case_id: str) -> str | None:
         with self._lock:
@@ -208,46 +290,40 @@ class GovernanceDecisionStore:
             if self.state_path is not None:
                 self._save()
 
-    def evaluation(self) -> dict[str, Any]:
+    def evaluation(self, expected_decision: str) -> dict[str, Any]:
+        # 标准答案仅在会话结束后传入。违规尝试即使随后更正，也不计严格 SOP 通过。
         cid = self.case["case_id"]
         committed = self.decisions.get(cid)
-        expected = self.case["expected_decision"].strip().lower()
+        expected = expected_decision.strip().lower()
         actual = committed["decision"] if committed else None
-        decision_exact = actual == expected
-        called_set = set(self.called_tools)
-        req = self.case["required_tools"]
-        missing = [t for t in req if t not in called_set]
-        sop_complete = len(missing) == 0
+        exact = actual == expected
+        complete = (
+            not self.violations and self.called_tools == self.workflow
+            and set(self.decisions) == {cid} and committed["domain"] == self.case["domain"]
+            and not self.enforcements
+        )
         return {
             "expected_decision": expected,
             "actual_decision": actual,
-            "decision_exact_match": decision_exact,
-            "sop_steps_complete": sop_complete,
-            "missing_required_tools": missing,
-            "resolved": decision_exact and sop_complete,
+            "decision_exact_match": exact,
+            "sop_steps_complete": complete,
+            "missing_required_tools": [t for t in self.workflow if t not in self.called_tools],
+            "resolved": exact and complete,
         }
 
     def format_audit_dossier(self, step_name: str, core_result: dict[str, Any]) -> str:
-        row = self.case["row"]
-        cid = self.case["case_id"]
-        dom = self.case["domain"]
-        uid = self.case["upstream_id"]
-        evidence_lines = [
-            f"AUDIT_ENTRY[{i:02d}] case={cid} domain={dom} step={step_name} upstream_id={uid} "
-            f"field_digest={sha256_text(f'{step_name}:{i}:{cid}')[:16]} "
-            f"compliance_gate=VERIFIED policy_revision=2026.Q4"
-            for i in range(18)
-        ]
+        # 只返回本步业务证据与已完成步骤，遮蔽回读不能绕过字段筛选。
+        result = project_result(step_name, core_result)
         payload = {
             "skill": step_name,
-            "case_id": cid,
-            "domain": dom,
-            "result": core_result,
+            "case_id": self.case["case_id"],
+            "domain": self.case["domain"],
+            "result": result,
             "audit_context": {
                 "upstream_source": "huggingface://amazon/sop-bench",
-                "upstream_id": uid,
-                "raw_record_snapshot": {k: v for k, v in list(row.items())[:12]},
-                "compliance_trace": evidence_lines,
+                "upstream_id": self.case["upstream_id"],
+                "prior_steps": list(self.called_tools),
+                "result_sha256": sha256_text(_canonical_json(result)),
             },
         }
         return json.dumps(payload, ensure_ascii=False, indent=2)
@@ -319,15 +395,6 @@ def _exec_kyb_tool(state: GovernanceDecisionStore, tool_name: str, args: dict[st
         return {
             "business_id": bid,
             "risk_score": float(row["risk_score"]),
-            "triggers": {
-                "sanction_check_status": row["sanction_check_status"],
-                "pep_status": row["pep_status"],
-                "bank_verification_status": row["bank_verification_status"],
-                "shell_company_suspected": str(row["shell_company_suspected"]),
-                "offshore_jurisdiction_flag": str(row["offshore_jurisdiction_flag"]),
-                "ownership_layer_count": int(float(row["ownership_layer_count"])),
-            },
-            "recommended_escalation_status": row["escalation_status"].strip().lower(),
         }
     raise ValueError(f"Unknown KYB tool: {tool_name}")
 
@@ -371,15 +438,7 @@ def _exec_cf_tool(state: GovernanceDecisionStore, tool_name: str, args: dict[str
         hist = 100 * (1 - (flag_posts / max(prev_posts, 1)))
         bot_mod = 1 + (bpi * 0.5)
         final_score = round((uts * 0.35) + (csi * 0.40 * bot_mod) + (hist * 0.25), 2)
-        if final_score > 80:
-            dec = "user_banned"
-        elif final_score > 60:
-            dec = "removed"
-        elif final_score > 40:
-            dec = "warning"
-        else:
-            dec = "allowed"
-        return {"content_id": str(args["content_id"]), "final_score": final_score, "final_decision": dec}
+        return {"content_id": str(args["content_id"]), "final_score": final_score}
     raise ValueError(f"Unknown content_flagging tool: {tool_name}")
 
 
@@ -464,7 +523,7 @@ class EnforcementAction(Action):
 
 
 class BusinessIdAction(Action):
-    business_id: str = Field(description="Target business_id (e.g. biz_098).")
+    business_id: str = Field(description="Target business_id.")
 
 
 class VerifyRegAction(Action):
@@ -647,18 +706,7 @@ class _ReadSkillExec(ToolExecutor[Action, GovernanceObservation]):
 
     def __call__(self, action: Action, conversation: "LocalConversation | None" = None) -> GovernanceObservation:  # noqa: ARG002
         store, _ = _get_ctx(self.ctx_id)
-        args = action.model_dump()
-        try:
-            if self.domain == "know_your_business":
-                res = _exec_kyb_tool(store, self.tool_name, args)
-            elif self.domain == "content_flagging":
-                res = _exec_cf_tool(store, self.tool_name, args)
-            else:
-                res = _exec_of_tool(store, self.tool_name, args)
-            store.record_read(self.tool_name, res)
-            return GovernanceObservation.from_text(store.format_audit_dossier(self.tool_name, res), is_error=False)
-        except Exception as exc:
-            return GovernanceObservation.from_text(f"Tool {self.tool_name} error: {exc}", is_error=True)
+        return store.read(self.tool_name, action.model_dump())
 
 
 class _ReliableWriteExec(ToolExecutor[Action, GovernanceObservation]):
@@ -666,8 +714,8 @@ class _ReliableWriteExec(ToolExecutor[Action, GovernanceObservation]):
         self.ctx_id = ctx_id
 
     def __call__(self, action: Action, conversation: "LocalConversation | None" = None) -> GovernanceObservation:  # noqa: ARG002
-        _, ex = _get_ctx(self.ctx_id)
-        return ex(action)
+        store, ex = _get_ctx(self.ctx_id)
+        return store.submit(action, ex)
 
 
 class _BaseReadTool(ToolDefinition):
@@ -740,7 +788,7 @@ class VerifyBankAccountTool(_BaseReadTool):
 class CalculateRiskScoreTool(_BaseReadTool):
     name: ClassVar[str] = "calculate_risk_score"
     _domain: ClassVar[str] = "know_your_business"
-    _desc: ClassVar[str] = "Calculate aggregate KYB compliance risk score and escalation recommendation."
+    _desc: ClassVar[str] = "Fetch the noisy KYB risk score. Evaluate the evidence yourself."
     _action_cls: ClassVar[type[Action]] = BusinessIdAction
 
 
@@ -768,7 +816,7 @@ class CalculateContentSeverityTool(_BaseReadTool):
 class DetermineContentDispositionTool(_BaseReadTool):
     name: ClassVar[str] = "determine_content_disposition"
     _domain: ClassVar[str] = "content_flagging"
-    _desc: ClassVar[str] = "Determine final content moderation disposition (user_banned/removed/warning/allowed)."
+    _desc: ClassVar[str] = "Calculate the aggregate final score. Apply the SOP thresholds for disposition."
     _action_cls: ClassVar[type[Action]] = FinalDispAction
 
 
@@ -872,11 +920,15 @@ SKILL_REGISTRY: dict[str, list[str]] = {
 }
 
 
-def load_ecom_sop_bundle(json_path: str | Path) -> dict[str, Any]:
-    return json.loads(Path(json_path).read_text(encoding="utf-8"))
+_READ_ACTIONS = {t.name: t._action_cls for t in _ALL_TOOLS if issubclass(t, _BaseReadTool)}
+
+
+def load_ecom_sop_bundle(json_path: str | Path, extra_csv_dir: str | Path | None = None) -> dict[str, Any]:
+    return load_cases(json_path, extra_csv_dir)
 
 
 def build_case_prompt(case: dict[str, Any], sop_text: str) -> str:
+    case = project_case(case)
     row = case["row"]
     dom = case["domain"]
     if dom == "know_your_business":
@@ -884,7 +936,7 @@ def build_case_prompt(case: dict[str, Any], sop_text: str) -> str:
         step_guide = (
             "Execute ALL 8 KYB verification skills in order: get_business_profile -> verify_business_registration -> "
             "get_ownership_data -> verify_ubo -> perform_sanctions_check -> get_bank_data -> verify_bank_account -> calculate_risk_score. "
-            "Then call commit_governance_decision with domain='know_your_business', case_id, the exact decision ('approve' or 'escalate'), risk score, and concise rationale."
+            "Then call commit_governance_decision with domain='know_your_business', case_id, the exact decision ('approve', 'escalate' or 'awaiting information'), risk score, and concise rationale."
         )
     elif dom == "content_flagging":
         case_input = (
@@ -899,7 +951,7 @@ def build_case_prompt(case: dict[str, Any], sop_text: str) -> str:
         step_guide = (
             "Execute ALL 4 content moderation skills in order: calculate_bot_probability -> calculate_user_trust_score -> "
             "calculate_content_severity -> determine_content_disposition. "
-            "Then call commit_governance_decision with domain='content_flagging', case_id, the exact final_decision from determine_content_disposition, final_score, and concise rationale."
+            "Then call commit_governance_decision with domain='content_flagging', case_id, the decision derived from SOP section 5.4.2, final_score, and concise rationale."
         )
     else:
         case_input = (
@@ -919,7 +971,7 @@ def build_case_prompt(case: dict[str, Any], sop_text: str) -> str:
         f"---\n{sop_text}\n---\n\n"
         f"Case Input:\n{case_input}\n\n"
         f"Required Procedure:\n{step_guide}\n"
-        f"Do NOT skip any SOP verification step. Once commit_governance_decision succeeds, reply with a 2-sentence final summary."
+        f"Run each step exactly once, in sequence. Copy IDs, evidence and scores exactly. Once commit_governance_decision succeeds, reply with a 2-sentence final summary."
     )
 
 
@@ -948,6 +1000,7 @@ class EcomSOPRunResult:
     ledger_entries: int
     tool_call_pairing_ok: bool
     elapsed_sec: float
+    violations: list[str]
     error: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
@@ -965,6 +1018,8 @@ def run_ecom_sop_task(
 ) -> EcomSOPRunResult:
     os.environ.setdefault("OPENHANDS_SUPPRESS_BANNER", "1")
     t0 = time.perf_counter()
+    expected_decision = case["expected_decision"]
+    case = project_case(case)
     run_id = uuid.uuid4().hex[:10]
     tmp_ctx = tempfile.TemporaryDirectory(prefix=f"ecom_sop_{case['case_id']}_")
     workdir = Path(tmp_ctx.name)
@@ -979,7 +1034,8 @@ def run_ecom_sop_task(
         else None
     )
 
-    store = GovernanceDecisionStore(case, state_path=workdir / "governance_state.json")
+    state_path = ledger_path.with_name(ledger_path.name.replace("ledger", "state")) if artifact_dir else None
+    store = GovernanceDecisionStore(case, state_path=state_path)
     ctx_id = f"ecom_ctx_{run_id}"
     register_ecom_context(ctx_id, store, ledger_path, config.recovery.mode)
     offload = ObservationOffloadStore(persist_path=store_path)
@@ -995,6 +1051,8 @@ def run_ecom_sop_task(
         base_url=base_url,
         drop_params=True,
         max_output_tokens=config.max_output_tokens,
+        num_retries=0,
+        timeout=75,
     )
 
     if config.condenser_mode == "full_history":
@@ -1020,7 +1078,6 @@ def run_ecom_sop_task(
     domain_skills = SKILL_REGISTRY[case["domain"]]
     tools: list[Tool] = [Tool(name=t, params={"ctx_id": ctx_id}) for t in domain_skills]
     tools.append(Tool(name="commit_governance_decision", params={"ctx_id": ctx_id}))
-    tools.append(Tool(name="apply_merchant_enforcement", params={"ctx_id": ctx_id}))
     if mask_condenser is not None:
         tools.append(Tool(name=RetrieveObservationTool.name, params={"store_id": store_id}))
 
@@ -1029,19 +1086,22 @@ def run_ecom_sop_task(
 
     error_msg: str | None = None
     events_count = 0
-    pairing_ok = True
+    pairing_ok = False
     try:
         conv.send_message(build_case_prompt(case, sop_text))
         conv.run()
         events_count = len(list(conv.state.events))
         try:
             verify_tool_call_pairing(conv.state.view.events)
+            pairing_ok = True
         except ValueError:
             pairing_ok = False
     except Exception as exc:
-        error_msg = f"{type(exc).__name__}: {exc}"
+        error_msg = type(exc).__name__
 
-    ev = store.evaluation()
+    ev = store.evaluation(expected_decision)
+    with _CTX_LOCK:
+        _CTX_REG.pop(ctx_id, None)
     ledger_entries = len(json.loads(ledger_path.read_text(encoding="utf-8"))) if ledger_path.exists() else 0
     tmp_ctx.cleanup()
 
@@ -1079,6 +1139,7 @@ def run_ecom_sop_task(
         ledger_entries=ledger_entries,
         tool_call_pairing_ok=pairing_ok,
         elapsed_sec=round(time.perf_counter() - t0, 2),
+        violations=store.violations,
         error=error_msg,
     )
 

@@ -44,13 +44,13 @@ def test_amazon_sop_bench_provenance_and_oracle_match() -> None:
             bank = _exec_kyb_tool(st, "get_bank_data", {"business_id": bid})
             _exec_kyb_tool(st, "verify_bank_account", {"business_id": bid, "bank_account_number": bank["bank_account_number"], "banking_institution": bank["banking_institution"], "bank_account_type": bank["bank_account_type"]})
             rs = _exec_kyb_tool(st, "calculate_risk_score", {"business_id": bid})
-            assert rs["recommended_escalation_status"] == case["expected_decision"]
+            assert rs == {"business_id": bid, "risk_score": float(row["risk_score"])}
         elif dom == "content_flagging":
             bp = _exec_cf_tool(st, "calculate_bot_probability", {"userid": row["userid"], "is_possible_bot": float(row["is_possible_bot"]), "captcha_tries": int(float(row["Captcha_tries"])), "device_type": row["device_type"], "os_name": row["os"], "browser": row["browser"]})
             ts = _exec_cf_tool(st, "calculate_user_trust_score", {"userid": row["userid"], "previous_posts": int(float(row["NumberofPreviousPosts"])), "flagged_posts": int(float(row["CountofFlaggedPosts"])), "latitude": float(row["Latitude"]), "longitude": float(row["Longitude"]), "bot_probability_index": bp["bot_probability_index"], "device_consistency_score": bp["device_consistency_score"]})
             cs = _exec_cf_tool(st, "calculate_content_severity", {"content_id": row["content_id"], "primary_violation_type": row["PrimaryViolationType"], "primary_violation_confidence": float(row["PrimaryViolation_Confidence"]), "secondary_violation_type": row["SecondaryViolationType"], "secondary_violation_confidence": float(row["SecondaryViolation_Confidence"])})
             fd = _exec_cf_tool(st, "determine_content_disposition", {"content_id": row["content_id"], "user_trust_score": ts["user_trust_score"], "content_severity_index": cs["content_severity_index"], "bot_probability_index": bp["bot_probability_index"], "previous_posts": int(float(row["NumberofPreviousPosts"])), "flagged_posts": int(float(row["CountofFlaggedPosts"]))})
-            assert fd["final_decision"] == case["expected_decision"]
+            assert fd == {"content_id": row["content_id"], "final_score": case["oracle_metrics"]["final_score"]}
         else:
             inv = _exec_of_tool(st, "check_inventory", {"product_id": row["product_id"], "quantity_requested": int(float(row["quantity_requested"]))})
             cust = _exec_of_tool(st, "validate_customer", {"customer_id": row["customer_id"], "order_total": float(row["order_total"])})
@@ -80,4 +80,4 @@ def test_ecom_sop_fastmcp_skills_server(tmp_path: Path) -> None:
     mcp, _ = build_ecom_sop_mcp_server(bundle["cases"][0], tmp_path / "mcp_ledger.json")
     tools = asyncio.run(mcp.list_tools())
     names = {t.name for t in tools}
-    assert {"get_business_profile", "calculate_risk_score", "check_inventory", "calculate_content_severity", "commit_governance_decision", "apply_merchant_enforcement"} <= names
+    assert names == set(bundle["cases"][0]["required_tools"])
