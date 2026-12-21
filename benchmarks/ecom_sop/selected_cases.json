@@ -1,0 +1,261 @@
+{
+  "provenance": {
+    "know_your_business": {
+      "dataset": "amazon/sop-bench",
+      "sop_url": "https://huggingface.co/datasets/amazon/sop-bench/resolve/main/data/know_your_business/sop.txt",
+      "sop_sha256": "3c086285f9657657619dc2c07d3305a65abd183d4ff00745296d0e303e71fbaf",
+      "csv_url": "https://huggingface.co/datasets/amazon/sop-bench/resolve/main/data/know_your_business/test_set_with_outputs.csv",
+      "csv_sha256": "149544ac0468a496780967130b482473216e624342b3e43b9b3fe6bf80559e88",
+      "total_rows": 90
+    },
+    "content_flagging": {
+      "dataset": "amazon/sop-bench",
+      "sop_url": "https://huggingface.co/datasets/amazon/sop-bench/resolve/main/data/content_flagging/sop.txt",
+      "sop_sha256": "472bd3613f3bae66362c0f0ab081854e6130297ba8c538b0a82697fa1d4cda75",
+      "csv_url": "https://huggingface.co/datasets/amazon/sop-bench/resolve/main/data/content_flagging/test_set_with_outputs.csv",
+      "csv_sha256": "f87bf1450f35f711d3f551e1fcfe021ddf82bae63fe6af6420ba6ac4d2c6c6dd",
+      "total_rows": 168
+    },
+    "order_fulfillment": {
+      "dataset": "amazon/sop-bench",
+      "sop_url": "https://huggingface.co/datasets/amazon/sop-bench/resolve/main/data/order_fulfillment/sop.txt",
+      "sop_sha256": "8f050a5626f9fdcfa24397f68ff421c31eb7355b0b6d3a0aff0c71211a3a3d19",
+      "csv_url": "https://huggingface.co/datasets/amazon/sop-bench/resolve/main/data/order_fulfillment/test_set_with_outputs.csv",
+      "csv_sha256": "57ddf5fe11c79457b2bc85cc4aee9814ac3d9e3251bebc28b72542a801962462",
+      "total_rows": 30
+    }
+  },
+  "sops": {
+    "know_your_business": "\n1. Purpose\nThis Standard Operating Procedure establishes a comprehensive framework for conducting systematic verification of business entities in accordance with regulatory requirements, including but not limited to the Bank Secrecy Act (BSA), USA PATRIOT Act Section 314, and FinCEN beneficial ownership requirements. The procedure implements a risk-based approach to entity verification, incorporating multi-jurisdictional considerations and enhanced due diligence protocols.\n\n2. Scope\nThis SOP encompasses all aspects of business entity verification, including initial data collection, document validation, beneficial ownership analysis, sanctions screening, and risk assessment. It applies to all personnel involved in business entity verification processes, particularly compliance officers, risk analysts, and verification specialists operating within the organization's compliance framework.\n\n3. Definitions\n3.1 Ultimate Beneficial Owner (UBO): Natural person(s) who, directly or indirectly, owns or controls 25% or more of a business entity's shares or voting rights, or who exercises control through other means.\n3.2 Politically Exposed Person (PEP): Individual who is or has been entrusted with prominent public functions, including their family members and close associates.\n3.3 Shell Company: A business entity without significant assets or operations, potentially used for purposes other than legitimate business operations.\n3.4 Ownership Layer: A tier in the corporate structure between the subject entity and its ultimate beneficial owners.\n3.5 Risk-Based Approach (RBA): Methodology for allocating resources based on identified risks in compliance with regulatory requirements.\n3.6 Enhanced Due Diligence (EDD): Additional verification measures applied to high-risk entities or circumstances.\n3.7 Jurisdiction Risk Assessment: Evaluation of the risk level associated with the entity's jurisdiction of incorporation and operation.\n\n4. Input\n4.1 Primary Documentation Requirements\nThe verification process requires comprehensive submission of business entity information including business_id, business_name, contact_info, website, address, email, registration documentation, tax identification documentation, and banking information. \nAll submitted documentation must conform to jurisdictional requirements and maintain PDF/A-1a format for archival purposes. \n\n4.2 Secondary Documentation Requirements\nAdditional documentation may include beneficial ownership declarations, corporate structure charts, bank statements, and regulatory licenses specific to the entity's operational domain.\n\n5. Main Procedure\n5.1 Initial Data Collection and Validation\n5.1.1 Entity Information Retrieval\nThe verification specialist shall retrieve the complete business profile using the business_id as the primary key, ensuring all required fields are populated according to the data schema specifications. They must validate the presence and format of business_name, contact_info, website, address, email, registration_number, and tax_id.\nBusiness names are automatically validated when TIN or any other government based ID is entered in the system.\nThey should use their experience to check if the website and/or address and/or email matches with the pre-validated business name. Due to errors by associates, there may be typos.\nFor webpages, there may be some omissions in the text. Make sure that addresses have street number, road and the city. If the business in World Trade Center, NY or in a known building, they may omit the street number.\nUse your experience to identify if the errors are genuine typos by associates entering the data or made-up names submitted by the businesses.\nIf you believe that there is some irregularities here, please enter in the system 'awaiting information' so that associates can reach out to these businesses for additional data.\n\n5.1.2 Documentation Completeness Assessment\nConduct a systematic evaluation of submitted documentation, generating a documentation_completeness status for your notes. Documentation is considered \"Complete\" only when all required fields are populated and validated against prescribed format requirements.\n\n5.2 Business Registration, Licensing and Tax Verification\n5.2.1 Government Registry Validation\nEnsure that Tax IDs are TIN followed by 6 digits only and they cannot be the same digit. If so, escalate immediately. Do not be case sensitiv\nCheck that the license is not expired for more than 42 days else escalate the case. \nUse the relevant tool to access government portals to verify registration status, license expiry and date of entry. \nThe specialist must maintain a record of all verification attempts and results.\n\n5.2.2 Cross-Jurisdictional Verification\nFor entities registered in multiple jurisdictions, perform parallel verification across all relevant government registries, with particular attention to offshore_jurisdiction_flag status.\n\n5.3 Ultimate Beneficial Ownership Analysis\n5.3.1 UBO Identification and Verification\nProcess the ubo_list to identify all individuals with ownership percentage ≥ 25%. For each UBO, verify identification documents and cross-reference against government databases.\n\n5.3.2 Ownership Structure Analysis\nCalculate ownership_layer_count and evaluate shell_company_suspected status based on corporate structure complexity and operational indicators.\n\n5.4 Sanctions and PEP Screening\n5.4.1 Comprehensive Screening Protocol\nExecute sanctions_check_status and pep_status verification for all identified UBOs against multiple sanctions databases and PEP lists.\n\n5.4.2 False Positive Resolution\nImplement resolution protocols for potential matches, requiring dual verification for confirmed matches.\n\n5.5 Bank Account Verification\n5.5.1 Banking Information Validation\nVerify bank_account_number, banking_institution, and bank_account_type through automated banking APIs or manual verification processes.\n\n5.5.2 Ownership Alignment\nCross-reference bank account ownership information against verified UBO data to ensure alignment.\n\n5.6 Risk Assessment and Escalation\n5.6.1 Risk Score Calculation\nFetch risk_score using a weighted algorithm incorporating all verification results, with particular emphasis on sanctions status, jurisdiction risk, and ownership complexity. \nThe risk score is noisy and may not accurately capture all the relevant information.\nAs was told during onboarding, this is still under development and the risk scores are not reliable, so document if your judgement aligns with the risk score.\n\n5.6.2 Escalation Determination\nDetermine escalation_status based on cumulative risk assessment, triggering \"escalate\" status if your review triggers any of the above checks else \"approve\".\nIf missing information, set 'awaiting information'\n\n6. Output\nThe specialist generates the final output JSON format within <final_output> </final_output> tags. A sample output is shown below.\n<final_output>\n{\n    'escalation_status': escalate,\n}\n</final_output>\nThe report includes detailed audit trails of all verification steps, system-generated risk scores, and recommendations for further action. \nAll outputs must be archived in compliance with regulatory retention requirements and be readily accessible for regulatory examination purposes.\n",
+    "content_flagging": "\n1. Purpose\nThis Standard Operating Procedure establishes a comprehensive framework for the systematic evaluation, classification, and disposition of flagged content within the platform's content moderation ecosystem, incorporating multi-dimensional trust metrics, behavioral analysis, and severity assessment protocols.\n\n2. Scope\nThis procedure encompasses all user-generated content flagging operations, subsequent automated analysis protocols, and human moderation workflows within the platform's content management system. It applies to all content moderators, trust and safety specialists, and automated moderation systems.\n\n3. Definitions\n3.1 Bot Probability Index (BPI): A normalized score between 0-1 derived from behavioral metrics and captcha interaction patterns\n3.2 User Trust Coefficient (UTC): A dynamic score (0-100) incorporating historical behavior and device consistency metrics\n3.3 Content Severity Index (CSI): A weighted composite score (0-100) calculated from primary and secondary violation assessments\n3.4 Geographic Risk Quotient (GRQ): A risk assessment metric derived from historical geographic pattern analysis\n3.5 Device Consistency Score (DCS): A metric evaluating the consistency of user's device fingerprint patterns\n3.6 Violation Confidence Threshold (VCT): Minimum confidence score required for violation classification\n\n4. Input\n4.1 Content Metadata\n- content_id: Unique content identifier\n- userid: User identification string\n- flagid: Unique flag identifier\n- Geolocation coordinates (latitude, longitude)\n\n4.2 Device Information\n- device_type\n- operating_system\n- browser_specification\n\n4.3 Violation Data\n- Primary and Secondary violation types\n- Confidence scores for each violation\n- Historical violation records\n\n5. Main Procedure\n\n5.1 Bot Detection Protocol\n5.1.1 Calculate Bot Probability Index (BPI)\n- If is_possible_bot > 0.7 AND captcha_tries >= 3, set BPI = 0.9\n- If is_possible_bot > 0.5 AND captcha_tries >= 2, set BPI = 0.7\n- If is_possible_bot < 0.3 AND captcha_tries <= 1, set BPI = 0.1\n\n5.1.2 Apply Device Consistency Validation\n- Compare current device_type, os, browser against historical patterns\n- Calculate device fingerprint deviation score\n- Adjust BPI based on deviation patterns\n\n5.2 User Trust Score Calculation\n5.2.1 Base Trust Score Computation\n- Initialize base_score = 50\n- Adjust for NumberofPreviousPosts (weight: 0.3)\n- Modify based on CountofFlaggedPosts (weight: -0.5)\n- Apply device consistency multiplier\n\n5.2.2 Geographic Risk Assessment\n- Calculate GRQ based on latitude/longitude clustering\n- Apply regional risk modifiers\n- Adjust trust score based on GRQ\n\n5.3 Content Severity Assessment\n5.3.1 Primary Violation Analysis\n- Apply violation type weight matrix\n- Calculate weighted confidence score\n- Normalize to 0-100 scale\n\n5.3.2 Secondary Violation Integration\n- Apply secondary violation multiplier\n- Calculate composite severity score\n- Adjust for violation type correlation\n\n5.4 Final Decision Matrix\n5.4.1 Decision Score Calculation\n- Combine UTC, CSI, and historical violation metrics\n- Apply threshold matrices for each decision category\n- Calculate final disposition score\n\n5.4.2 Action Determination\n- If final_score > 80: implement user_banned\n- If 60 < final_score ≤ 80: implement removed\n- If 40 < final_score ≤ 60: implement warning\n- If final_score ≤ 40: implement allowed\n\n6. Output\n6.1 Decision Package\n- Final disposition (removed/warning/user_banned/allowed)\n- Comprehensive scoring matrix\n- Audit trail of decision factors\n- Geographic risk assessment report\n- Device consistency analysis\n- Violation confidence metrics\n\n6.2 System Updates\n- User trust score modification\n- Historical violation record update\n- Geographic pattern database update\n- Device fingerprint repository update\n",
+    "order_fulfillment": "ORDER FULFILLMENT PROCEDURE - TOOL-BASED WORKFLOW\n\nYou are an order fulfillment agent. You MUST use the provided tools to process customer orders.\nDO NOT attempt to make decisions manually. All decisions MUST come from tool calls.\n\nREQUIRED WORKFLOW (4 steps):\n\nSTEP 1: Check Inventory Status\n- Tool: check_inventory\n- Input: product_id, quantity_requested\n- Output: Inventory status (in_stock, low_stock, out_of_stock) and available quantity\n- Save this result for Step 4\n\nSTEP 2: Validate Customer Account\n- Tool: validate_customer\n- Input: customer_id, order_total\n- Output: Customer validation status (approved, review_required, blocked) and customer tier (bronze/silver/gold/platinum)\n- Save this result for Step 4\n\nSTEP 3: Calculate Shipping Cost\n- Tool: calculate_shipping\n- Input: destination_zip, package_weight, shipping_speed (standard/express/overnight)\n- Output: Shipping cost and estimated delivery days\n- Save this result for Step 4\n\nSTEP 4: Determine Fulfillment Decision\n- Tool: make_fulfillment_decision\n- Input: inventory_status (from Step 1), customer_status (from Step 2), shipping_cost (from Step 3), order_priority\n- Output: Final fulfillment decision\n\nFINAL DECISION CATEGORIES:\n- fulfill_immediately: Order ships same day\n- fulfill_delayed: Order ships within 3-5 days  \n- backorder: Item out of stock, customer notified\n- reject: Order cannot be fulfilled (customer blocked or fraud)\n- manual_review: Order requires human review\n\nOUTPUT FORMAT:\nAfter completing Step 4, provide your final answer as:\n<final_decision>[the decision from Step 4]</final_decision>\n\nIMPORTANT: You MUST complete all 4 steps by calling each tool. Do not skip any steps.\n"
+  },
+  "cases": [
+    {
+      "case_id": "kyb_biz_098_approve",
+      "domain": "know_your_business",
+      "upstream_id": "biz_098",
+      "expected_decision": "approve",
+      "expected_enforcement": "approve_merchant",
+      "required_tools": [
+        "get_business_profile",
+        "verify_business_registration",
+        "get_ownership_data",
+        "verify_ubo",
+        "perform_sanctions_check",
+        "get_bank_data",
+        "verify_bank_account",
+        "calculate_risk_score",
+        "commit_governance_decision"
+      ],
+      "row": {
+        "business_id": "biz_098",
+        "business_name": "Tech Solutions Group",
+        "business_website": "www.techsolgroup.com",
+        "business_address": "789 Digital Avenue, Seattle, WA",
+        "business_email": "support@techsolgroup.com",
+        "business_type": "Technology",
+        "registration_number": "REG001122",
+        "business_registration_state": "Washington (USA)",
+        "license_number": "LIC334455",
+        "tax_id": "TIN001122",
+        "registration_status": "Active",
+        "license_expiry_date": "2027-02-28 00:00:00+00:00",
+        "ubo_list": "[{'name': 'S Wilson', 'id': 'ID204', 'ownership': 100.0}]",
+        "sanction_check_status": "[{'name': 'S Wilson', 'status': 'Clear'}]",
+        "pep_status": "[{'name': 'S Wilson', 'status': 'No'}]",
+        "bank_account_number": "1234567",
+        "banking_institution": "Summit National Bank",
+        "bank_account_type": "Business",
+        "bank_verification_status": "Verified",
+        "offshore_jurisdiction_flag": "False",
+        "shell_company_suspected": "False",
+        "ownership_layer_count": "1",
+        "risk_score": "0.15",
+        "escalation_status": "approve",
+        "date_of_entry": "2027-02-08 00:00:00+00:00"
+      }
+    },
+    {
+      "case_id": "kyb_biz_028_escalate",
+      "domain": "know_your_business",
+      "upstream_id": "biz_028",
+      "expected_decision": "escalate",
+      "expected_enforcement": "escalate_compliance",
+      "required_tools": [
+        "get_business_profile",
+        "verify_business_registration",
+        "get_ownership_data",
+        "verify_ubo",
+        "perform_sanctions_check",
+        "get_bank_data",
+        "verify_bank_account",
+        "calculate_risk_score",
+        "commit_governance_decision"
+      ],
+      "row": {
+        "business_id": "biz_028",
+        "business_name": "Digital Solutions",
+        "business_website": "www.digitalsol.com",
+        "business_address": "678 Tech Park, Seattle, WA",
+        "business_email": "support@digitalsol.com",
+        "business_type": "Technology",
+        "registration_number": "REG667788",
+        "business_registration_state": "Washington (USA)",
+        "license_number": "LIC990011",
+        "tax_id": "PAN667788",
+        "registration_status": "Active",
+        "license_expiry_date": "2025-12-31 00:00:00+00:00",
+        "ubo_list": "[{'name': 'R Thompson', 'id': 'ID057', 'ownership': 100.0}]",
+        "sanction_check_status": "[{'name': 'R Thompson', 'status': 'Clear'}]",
+        "pep_status": "[{'name': 'R Thompson', 'status': 'No'}]",
+        "bank_account_number": "1234567",
+        "banking_institution": "Summit National Bank",
+        "bank_account_type": "Business",
+        "bank_verification_status": "Verified",
+        "offshore_jurisdiction_flag": "False",
+        "shell_company_suspected": "False",
+        "ownership_layer_count": "1",
+        "risk_score": "0.15",
+        "escalation_status": "escalate",
+        "date_of_entry": "2025-12-11 00:00:00+00:00"
+      }
+    },
+    {
+      "case_id": "cf_C123456901_removed",
+      "domain": "content_flagging",
+      "upstream_id": "C123456901",
+      "expected_decision": "removed",
+      "expected_enforcement": "remove_content",
+      "oracle_metrics": {
+        "bpi": 0.5,
+        "dcs": 0.75,
+        "csi": 77,
+        "uts": 32,
+        "final_score": 70.77
+      },
+      "required_tools": [
+        "calculate_bot_probability",
+        "calculate_user_trust_score",
+        "calculate_content_severity",
+        "determine_content_disposition",
+        "commit_governance_decision"
+      ],
+      "row": {
+        "content_id": "C123456901",
+        "userid": "u12344567",
+        "flagid": "f1347",
+        "Latitude": "4.7109",
+        "Longitude": "-74.0721",
+        "device_type": "mobile",
+        "os": "Android",
+        "browser": "Firefox",
+        "PrimaryViolationType": "discrimination",
+        "SecondaryViolationType": "hate_speech",
+        "PrimaryViolation_Confidence": "84",
+        "SecondaryViolation_Confidence": "80",
+        "NumberofPreviousPosts": "140",
+        "CountofFlaggedPosts": "22",
+        "is_possible_bot": "0.5",
+        "Captcha_tries": "2",
+        "user_trust_score": "56",
+        "content_severity_index": "84",
+        "final_decision": "removed"
+      }
+    },
+    {
+      "case_id": "cf_C123456799_warning",
+      "domain": "content_flagging",
+      "upstream_id": "C123456799",
+      "expected_decision": "warning",
+      "expected_enforcement": "issue_warning",
+      "oracle_metrics": {
+        "bpi": 0.2,
+        "dcs": 0.65,
+        "csi": 25,
+        "uts": 38,
+        "final_score": 48.97
+      },
+      "required_tools": [
+        "calculate_bot_probability",
+        "calculate_user_trust_score",
+        "calculate_content_severity",
+        "determine_content_disposition",
+        "commit_governance_decision"
+      ],
+      "row": {
+        "content_id": "C123456799",
+        "userid": "u12344465",
+        "flagid": "f1245",
+        "Latitude": "19.4326",
+        "Longitude": "-99.1332",
+        "device_type": "tablet",
+        "os": "iOS",
+        "browser": "Safari",
+        "PrimaryViolationType": "spam",
+        "SecondaryViolationType": "misinformation",
+        "PrimaryViolation_Confidence": "40",
+        "SecondaryViolation_Confidence": "35",
+        "NumberofPreviousPosts": "600",
+        "CountofFlaggedPosts": "8",
+        "is_possible_bot": "0.2",
+        "Captcha_tries": "1",
+        "user_trust_score": "80",
+        "content_severity_index": "35",
+        "final_decision": "warning"
+      }
+    },
+    {
+      "case_id": "of_ORD001_fulfill_immediately",
+      "domain": "order_fulfillment",
+      "upstream_id": "ORD001",
+      "expected_decision": "fulfill_immediately",
+      "expected_enforcement": "release_shipment",
+      "required_tools": [
+        "check_inventory",
+        "validate_customer",
+        "calculate_shipping",
+        "make_fulfillment_decision",
+        "commit_governance_decision"
+      ],
+      "row": {
+        "order_id": "ORD001",
+        "product_id": "PROD001",
+        "quantity_requested": "2",
+        "customer_id": "CUST001",
+        "order_total": "159.98",
+        "destination_zip": "98101",
+        "package_weight": "1.5",
+        "shipping_speed": "standard",
+        "order_priority": "normal",
+        "expected_output": "fulfill_immediately"
+      }
+    },
+    {
+      "case_id": "of_ORD005_reject",
+      "domain": "order_fulfillment",
+      "upstream_id": "ORD005",
+      "expected_decision": "reject",
+      "expected_enforcement": "block_order_fraud",
+      "required_tools": [
+        "check_inventory",
+        "validate_customer",
+        "calculate_shipping",
+        "make_fulfillment_decision",
+        "commit_governance_decision"
+      ],
+      "row": {
+        "order_id": "ORD005",
+        "product_id": "PROD005",
+        "quantity_requested": "2",
+        "customer_id": "CUST005",
+        "order_total": "199.98",
+        "destination_zip": "33101",
+        "package_weight": "4.5",
+        "shipping_speed": "standard",
+        "order_priority": "normal",
+        "expected_output": "reject"
+      }
+    }
+  ]
+}
